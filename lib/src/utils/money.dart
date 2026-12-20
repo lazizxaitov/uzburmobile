@@ -1,0 +1,24 @@
+import 'package:flutter/widgets.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../state/app_state.dart';
+
+final class Money {
+  static String uzs(BuildContext context, int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      final left = s.length - i;
+      buf.write(s[i]);
+      if (left > 1 && left % 3 == 1) {
+        buf.write(' ');
+      }
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final state = AppStateScope.of(context);
+    final currency = state.currency.trim().isNotEmpty
+        ? state.currency.trim()
+        : l10n.currencyUzs;
+    return '${buf.toString()} $currency';
+  }
+}
