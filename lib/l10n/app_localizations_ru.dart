@@ -364,4 +364,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get currencyUzs => 'сум';
+
+  @override
+  String get cartMenuChanged => 'Меню изменилось. Проверьте корзину.';
+
+  @override
+  String get catalogRefreshFailed => 'Меню не обновлено. Повторите попытку.';
+
+  @override
+  String categoryProductCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count позиции',
+      many: '$count позиций',
+      few: '$count позиции',
+      one: '$count позиция',
+    );
+    return '$_temp0';
+  }
 }

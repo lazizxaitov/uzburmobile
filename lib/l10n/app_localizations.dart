@@ -799,6 +799,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'сум'**
   String get currencyUzs;
+
+  /// No description provided for @cartMenuChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'Меню изменилось. Проверьте корзину.'**
+  String get cartMenuChanged;
+
+  /// No description provided for @catalogRefreshFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Меню не обновлено. Повторите попытку.'**
+  String get catalogRefreshFailed;
+
+  /// No description provided for @categoryProductCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} позиция} few{{count} позиции} many{{count} позиций} other{{count} позиции}}'**
+  String categoryProductCount(int count);
 }
 
 class _AppLocalizationsDelegate

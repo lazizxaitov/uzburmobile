@@ -75,10 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: RefreshIndicator.adaptive(
                 color: AppColors.primary,
-                onRefresh: () => state.loadRemoteCatalog(
-                  localeCode: Localizations.localeOf(context).languageCode,
-                  forceRefresh: true,
-                ),
+                onRefresh: () => state.loadRemoteCatalog(forceRefresh: true),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),

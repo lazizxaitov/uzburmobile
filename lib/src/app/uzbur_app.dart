@@ -24,6 +24,11 @@ class _UzburAppState extends State<UzburApp> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeLocales(List<Locale>? locales) {
+    _appState.systemLocalesChanged();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _appState.loadRemoteCatalog(forceRefresh: true);

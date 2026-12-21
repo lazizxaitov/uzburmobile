@@ -2,12 +2,12 @@ class Category {
   const Category({
     required this.id,
     required this.title,
-    required this.subtitle,
+    required this.productCount,
     required this.imageUrl,
   });
 
   final String id;
   final String title;
-  final String subtitle;
+  final int productCount;
   final String imageUrl;
 }

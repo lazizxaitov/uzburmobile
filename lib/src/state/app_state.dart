@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../config/app_config.dart';
 import '../models/address.dart';
 import '../models/banner_item.dart';
@@ -200,7 +201,23 @@ class AppState extends ChangeNotifier {
       .fold(0, (sum, row) => sum + row.amount);
   final List<CustomerOrder> _orders = <CustomerOrder>[];
 
-  Locale? get locale => _locale;
+  // Use Flutter's full preference list when no supported in-app choice is set.
+  Locale get locale {
+    final selected = _locale;
+    return basicLocaleListResolution(
+      selected == null
+          ? WidgetsBinding.instance.platformDispatcher.locales
+          : [selected],
+      AppLocalizations.supportedLocales,
+    );
+  }
+
+  void systemLocalesChanged() {
+    if (_locale != null) return;
+    notifyListeners();
+    loadRemoteCatalog();
+  }
+
   bool get authorized => _authorized;
   int? get customerId => _customerId;
   String get customerToken => _customerToken;
@@ -419,10 +436,12 @@ class AppState extends ChangeNotifier {
       );
 
   void setLocale(Locale? locale) {
-    _locale = locale;
+    _locale = locale != null && AppLocalizations.delegate.isSupported(locale)
+        ? locale
+        : null;
     notifyListeners();
     _persistUserState();
-    loadRemoteCatalog(localeCode: locale?.languageCode);
+    loadRemoteCatalog();
   }
 
   void _setAuthorizedLocally(
@@ -839,25 +858,17 @@ class AppState extends ChangeNotifier {
 
   // Never submit only the remaining lines of a previously confirmed basket.
   Future<String?> _checkBasket(List<Product> confirmed) async {
-    final uz =
-        (_locale?.languageCode ??
-            WidgetsBinding.instance.platformDispatcher.locale.languageCode) ==
-        'uz';
     final before = Map.of(_cart);
     final amount = cartTotalUzs;
     if (!await loadRemoteCatalog(forceRefresh: true)) {
-      return uz
-          ? 'Menyu yangilanmadi. Qayta urining.'
-          : 'Меню не обновлено. Повторите попытку.';
+      return lookupAppLocalizations(locale).catalogRefreshFailed;
     }
     if (before.isEmpty ||
         confirmed.any((p) => !hasProduct(p.id)) ||
         !mapEquals(before, _cart) ||
         amount != cartTotalUzs ||
         cartLines.length != _cart.length) {
-      return uz
-          ? 'Menyu o‘zgardi. Savatni tekshiring.'
-          : 'Меню изменилось. Проверьте корзину.';
+      return lookupAppLocalizations(locale).cartMenuChanged;
     }
     return null;
   }
@@ -1152,12 +1163,10 @@ class AppState extends ChangeNotifier {
     _repeating = true;
     final uz = language == 'uz';
     try {
-      if (!await loadRemoteCatalog(localeCode: language, forceRefresh: true)) {
+      if (!await loadRemoteCatalog(forceRefresh: true)) {
         return AppActionResult(
           ok: false,
-          error: uz
-              ? 'Menyu yangilanmadi. Qayta urining.'
-              : 'Меню не обновлено. Повторите попытку.',
+          error: lookupAppLocalizations(locale).catalogRefreshFailed,
         );
       }
       final byId = {for (final product in products) product.id: product};
@@ -1364,10 +1373,7 @@ class AppState extends ChangeNotifier {
   }
 
   int _catalogRequest = 0;
-  Future<bool> loadRemoteCatalog({
-    String? localeCode,
-    bool forceRefresh = false,
-  }) async {
+  Future<bool> loadRemoteCatalog({bool forceRefresh = false}) async {
     final request = ++_catalogRequest;
     final uri = Uri.parse('${AppConfig.adminBaseUrl}/api/public/catalog')
         .replace(
@@ -1395,10 +1401,7 @@ class AppState extends ChangeNotifier {
       final json =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       if (json['products'] is! List) return false;
-      final lang =
-          localeCode ??
-          _locale?.languageCode ??
-          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      final lang = locale.languageCode;
 
       final settings = json['settings'] as Map<String, dynamic>?;
       _cafeName = (settings?['cafe_name'] as String?)?.trim().isNotEmpty == true
@@ -1438,7 +1441,7 @@ class AppState extends ChangeNotifier {
         return Category(
           id: '${map['id']}',
           title: title,
-          subtitle: '',
+          productCount: 0,
           imageUrl: _resolveAdminUrl(map['image_url'] as String?),
         );
       }).toList();
@@ -1581,9 +1584,7 @@ class AppState extends ChangeNotifier {
             (category) => Category(
               id: category.id,
               title: category.title,
-              subtitle: counts[category.id] == null
-                  ? ''
-                  : _buildCategorySubtitle(counts[category.id]!, lang),
+              productCount: counts[category.id] ?? 0,
               imageUrl: category.imageUrl.isNotEmpty
                   ? category.imageUrl
                   : latestImageByCategory[category.id] ?? '',
@@ -1654,14 +1655,9 @@ class AppState extends ChangeNotifier {
         .toList();
   }
 
-  String _buildCategorySubtitle(int count, String lang) {
-    if (lang == 'uz') return '$count ta mahsulot';
-    return '$count позиций';
-  }
-
   Future<void> initialize() async {
     await _restoreLocalState();
-    await loadRemoteCatalog(localeCode: _locale?.languageCode);
+    await loadRemoteCatalog();
     await refreshCustomerAccount();
   }
 
@@ -1669,7 +1665,8 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final localeCode = prefs.getString(_prefsLocale);
     if (localeCode != null && localeCode.isNotEmpty) {
-      _locale = Locale(localeCode);
+      final saved = Locale(localeCode);
+      if (AppLocalizations.delegate.isSupported(saved)) _locale = saved;
     }
     _authorized = prefs.getBool(_prefsAuthorized) ?? _authorized;
     _onboardingSeen = prefs.getBool(_prefsOnboardingSeen) ?? _onboardingSeen;
@@ -1826,6 +1823,8 @@ class AppState extends ChangeNotifier {
     );
     if (_locale != null) {
       await prefs.setString(_prefsLocale, _locale!.languageCode);
+    } else if (prefs.containsKey(_prefsLocale)) {
+      await prefs.remove(_prefsLocale);
     }
   }
 
@@ -1949,14 +1948,14 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> _categoryToJson(Category category) => {
     'id': category.id,
     'title': category.title,
-    'subtitle': category.subtitle,
+    'productCount': category.productCount,
     'imageUrl': category.imageUrl,
   };
 
   Category _categoryFromJson(Map<String, dynamic> json) => Category(
     id: json['id'] as String,
     title: json['title'] as String,
-    subtitle: json['subtitle'] as String? ?? '',
+    productCount: json['productCount'] as int? ?? 0,
     imageUrl: json['imageUrl'] as String? ?? '',
   );
 

@@ -62,10 +62,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
             Expanded(
               child: RefreshIndicator.adaptive(
                 color: AppColors.primary,
-                onRefresh: () => state.loadRemoteCatalog(
-                  localeCode: Localizations.localeOf(context).languageCode,
-                  forceRefresh: true,
-                ),
+                onRefresh: () => state.loadRemoteCatalog(forceRefresh: true),
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),

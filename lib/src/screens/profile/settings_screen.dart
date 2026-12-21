@@ -12,9 +12,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
-    final current =
-        state.locale?.languageCode ??
-        Localizations.localeOf(context).languageCode;
+    final current = state.locale.languageCode;
 
     return Scaffold(
       backgroundColor: AppColors.bgMain,

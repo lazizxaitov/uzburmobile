@@ -364,4 +364,15 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get currencyUzs => 'so‘m';
+
+  @override
+  String get cartMenuChanged => 'Menyu o‘zgardi. Savatni tekshiring.';
+
+  @override
+  String get catalogRefreshFailed => 'Menyu yangilanmadi. Qayta urining.';
+
+  @override
+  String categoryProductCount(int count) {
+    return '$count ta mahsulot';
+  }
 }

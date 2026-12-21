@@ -24,13 +24,17 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
+    String subtitle(Category category) => category.productCount == 0
+        ? ''
+        : l10n.categoryProductCount(category.productCount);
+
     final allCategories = state.categories;
     final query = _query.trim().toLowerCase();
     final matches = state.products.where((product) => product.matches(query));
     final categories = query.isEmpty
         ? allCategories
         : allCategories.where((category) {
-            final text = '${category.title} ${category.subtitle}'.toLowerCase();
+            final text = '${category.title} ${subtitle(category)}'.toLowerCase();
             return text.contains(query);
           }).toList();
     final horizontalPadding = AppLayout.horizontalPadding(context);
@@ -101,10 +105,7 @@ class _MenuScreenState extends State<MenuScreen> {
             Expanded(
               child: RefreshIndicator.adaptive(
                 color: AppColors.primary,
-                onRefresh: () => state.loadRemoteCatalog(
-                  localeCode: Localizations.localeOf(context).languageCode,
-                  forceRefresh: true,
-                ),
+                onRefresh: () => state.loadRemoteCatalog(forceRefresh: true),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
@@ -144,7 +145,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         final c = categories[index];
                         return _CategoryCard(
                           title: c.title,
-                          subtitle: c.subtitle,
+                          subtitle: subtitle(c),
                           imageUrl: c.imageUrl,
                           onTap: () => Navigator.of(
                             context,
@@ -156,7 +157,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       const SizedBox(height: 14),
                       _WideCategoryCard(
                         title: categories.last.title,
-                        subtitle: categories.last.subtitle,
+                        subtitle: subtitle(categories.last),
                         imageUrl: categories.last.imageUrl,
                         onTap: () => Navigator.of(context).pushNamed(
                           AppRoutes.category,
