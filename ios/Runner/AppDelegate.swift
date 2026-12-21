@@ -14,7 +14,7 @@ import YandexMapsMobile
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     #if !UZBUR_LOCAL && !targetEnvironment(simulator)
-    YMKMapKit.setLocale("ru_RU")
+    YMKMapKit.setLocale(mapKitLocale())
     if let apiKey = Bundle.main.object(forInfoDictionaryKey: "YANDEX_MAPKIT_API_KEY") as? String {
       YMKMapKit.setApiKey(apiKey)
     }
@@ -36,4 +36,21 @@ import YandexMapsMobile
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     #endif
   }
+}
+
+// MapKit needs the language before plugin registration. Match the supported
+// languages and legacy SharedPreferences key used by the Flutter app.
+private func mapKitLocale(
+  saved: String? = UserDefaults.standard.string(forKey: "flutter.app.locale"),
+  preferred: [String] = Locale.preferredLanguages
+) -> String {
+  let languages = [saved].compactMap { $0 } + preferred
+  for language in languages {
+    switch language.components(separatedBy: CharacterSet(charactersIn: "-_")).first {
+    case "uz": return "uz_UZ"
+    case "ru": return "ru_RU"
+    default: continue
+    }
+  }
+  return "ru_RU"
 }

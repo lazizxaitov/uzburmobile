@@ -87,7 +87,7 @@
   "settings": "Настройки",
   "login": "Вход",
   "register": "Регистрация",
-  "phoneOrEmail": "Телефон или Email",
+  "phoneOrEmail": "Телефон или электронная почта",
   "password": "Пароль",
   "name": "Имя",
   "phone": "Телефон",
@@ -136,5 +136,169 @@
         "type": "int"
       }
     }
-  }
+  },
+  "familyCombo": "Семейный\nкомбо",
+  "confirm": "Подтвердить",
+  "fullPhoneRequired": "Введите номер телефона полностью",
+  "passwordRequired": "Введите пароль",
+  "loginFailed": "Не удалось выполнить вход",
+  "registrationFailed": "Не удалось создать аккаунт",
+  "registrationConfirmFailed": "Не удалось подтвердить регистрацию",
+  "otpMissing": "Не удалось запросить код из СМС. Повторите регистрацию.",
+  "signInFirst": "Сначала войдите в аккаунт",
+  "profileSaveFailed": "Не удалось сохранить профиль",
+  "accountDeleteFailed": "Не удалось удалить аккаунт",
+  "addressSaveFailed": "Не удалось сохранить адрес",
+  "addressUpdateFailed": "Не удалось обновить адрес",
+  "addressDeleteFailed": "Не удалось удалить адрес",
+  "addressNotFound": "Адрес не найден",
+  "branch": "Филиал",
+  "chooseBranch": "Выберите филиал",
+  "branchResolveFailed": "Не удалось определить филиал",
+  "branchesLoadFailed": "Не удалось загрузить филиалы",
+  "retry": "Повторить",
+  "delivery": "Доставка",
+  "atRestaurant": "В ресторане",
+  "pickup": "Самовывоз",
+  "pickupHint": "Заберу с собой",
+  "dineIn": "На месте",
+  "dineInHint": "Поем в ресторане",
+  "branchClosed": "Закрыто",
+  "branchOpen": "Открыто",
+  "openAllDay": "Открыто круглосуточно",
+  "checkOrderTotal": "Проверьте сумму заказа",
+  "paymentStartFailed": "Не удалось начать оплату",
+  "paymentConfirmFailed": "Не удалось подтвердить оплату",
+  "paymentCancelled": "Оплата отменена",
+  "paymentConfirmCancelled": "Подтверждение оплаты отменено",
+  "paymentOpenFailed": "Заказ оформлен, но не удалось открыть оплату. Свяжитесь с филиалом «{branchName}».",
+  "@paymentOpenFailed": {
+    "placeholders": {
+      "branchName": {
+        "type": "String"
+      }
+    }
+  },
+  "choosePayment": "Выберите способ оплаты",
+  "orderGoesToBranch": "Заказ будет отправлен в филиал «{branchName}»",
+  "@orderGoesToBranch": {
+    "placeholders": {
+      "branchName": {
+        "type": "String"
+      }
+    }
+  },
+  "addProducts": "Добавьте товары в заказ",
+  "orderFailed": "Не удалось оформить заказ",
+  "orderSendFailed": "Не удалось отправить заказ",
+  "stockShort": "{product} — нет в наличии или недостаточно",
+  "@stockShort": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "selectAgain": "{product} — выберите заново в меню",
+  "@selectAgain": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionFailed": "Ошибка соединения с сервером",
+  "requestFailed": "Не удалось выполнить запрос",
+  "orderConfirmed": "Подтверждён",
+  "orderCooking": "Готовится",
+  "orderReady": "Готов",
+  "orderHandedOver": "Выдан",
+  "orderCancelled": "Отменён",
+  "orderSent": "Отправлен",
+  "orderCancelledNotice": "Заказ отменён",
+  "orderAccepted": "Принят",
+  "selectGroup": "Выберите «{group}»",
+  "@selectGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToCart": "Добавлено в корзину",
+  "productUnavailable": "Товар сейчас недоступен",
+  "sizeLabel": "Размер",
+  "requiredOption": "Обязательно",
+  "optionalOption": "По желанию",
+  "chooseCount": "Выберите {count}",
+  "@chooseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseRange": "Выберите от {min} до {max}",
+  "@chooseRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "upToCount": "До {count}",
+  "@upToCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incorrectCredentials": "Неверный телефон или пароль",
+  "credentialsRequired": "Укажите телефон и пароль",
+  "registrationRequired": "Укажите имя, телефон и пароль",
+  "nameRequired": "Укажите имя",
+  "phoneLocked": "Номер телефона нельзя изменить после регистрации",
+  "phoneUnavailable": "Номер недоступен для регистрации",
+  "smsFailed": "Не удалось отправить СМС",
+  "smsExpired": "Код недействителен или истёк",
+  "wrongCode": "Неверный код",
+  "registerAgain": "Повторите регистрацию",
+  "requestLimit": "Слишком много попыток. Попробуйте позже.",
+  "serviceUnavailable": "Сервис временно недоступен",
+  "addressRequired": "Укажите название и адрес",
+  "mapAddressRequired": "Выберите адрес на карте",
+  "outsideDelivery": "Адрес вне зоны доставки",
+  "deliveryUnavailable": "Доставка сейчас недоступна",
+  "allClosed": "Сейчас все филиалы закрыты",
+  "venueClosedHours": "Сейчас заведение закрыто. Часы работы: {hours}",
+  "@venueClosedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "closedBranch": "Филиал «{branchName}» сейчас закрыт",
+  "@closedBranch": {
+    "placeholders": {
+      "branchName": {
+        "type": "String"
+      }
+    }
+  },
+  "checkHistory": "Проверьте заказ в истории",
+  "menuOptionsChanged": "Проверьте выбранные размеры и добавки в корзине",
+  "selectionLimit": "Можно выбрать не больше {count}",
+  "@selectionLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "invalidSession": "Сеанс оплаты недействителен"
 }

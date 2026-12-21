@@ -245,7 +245,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get register => 'Ro‘yxatdan o‘tish';
 
   @override
-  String get phoneOrEmail => 'Telefon yoki Email';
+  String get phoneOrEmail => 'Telefon yoki elektron pochta';
 
   @override
   String get password => 'Parol';
@@ -257,13 +257,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get phone => 'Telefon';
 
   @override
-  String get createAccount => 'Akкаунт yaratish';
+  String get createAccount => 'Akkaunt yaratish';
 
   @override
-  String get haveAccount => 'Akкаунtingiz bormi? Kirish';
+  String get haveAccount => 'Akkauntingiz bormi? Kirish';
 
   @override
-  String get noAccount => 'Akкаунt yo‘qmi? Ro‘yxatdan o‘tish';
+  String get noAccount => 'Akkaunt yo‘qmi? Ro‘yxatdan o‘tish';
 
   @override
   String get continueLabel => 'Davom etish';
@@ -375,4 +375,283 @@ class AppLocalizationsUz extends AppLocalizations {
   String categoryProductCount(int count) {
     return '$count ta mahsulot';
   }
+
+  @override
+  String get familyCombo => 'Oilaviy\nkombo';
+
+  @override
+  String get confirm => 'Tasdiqlash';
+
+  @override
+  String get fullPhoneRequired => 'Telefon raqamini to‘liq kiriting';
+
+  @override
+  String get passwordRequired => 'Parolni kiriting';
+
+  @override
+  String get loginFailed => 'Kirish amalga oshmadi';
+
+  @override
+  String get registrationFailed => 'Akkaunt yaratib bo‘lmadi';
+
+  @override
+  String get registrationConfirmFailed =>
+      'Ro‘yxatdan o‘tishni tasdiqlab bo‘lmadi';
+
+  @override
+  String get otpMissing =>
+      'SMS kodini so‘rab bo‘lmadi. Qayta ro‘yxatdan o‘ting.';
+
+  @override
+  String get signInFirst => 'Avval akkauntingizga kiring';
+
+  @override
+  String get profileSaveFailed => 'Profilni saqlab bo‘lmadi';
+
+  @override
+  String get accountDeleteFailed => 'Akkauntni o‘chirib bo‘lmadi';
+
+  @override
+  String get addressSaveFailed => 'Manzilni saqlab bo‘lmadi';
+
+  @override
+  String get addressUpdateFailed => 'Manzilni yangilab bo‘lmadi';
+
+  @override
+  String get addressDeleteFailed => 'Manzilni o‘chirib bo‘lmadi';
+
+  @override
+  String get addressNotFound => 'Manzil topilmadi';
+
+  @override
+  String get branch => 'Filial';
+
+  @override
+  String get chooseBranch => 'Filialni tanlang';
+
+  @override
+  String get branchResolveFailed => 'Filialni aniqlab bo‘lmadi';
+
+  @override
+  String get branchesLoadFailed => 'Filiallarni yuklab bo‘lmadi';
+
+  @override
+  String get retry => 'Qayta urinish';
+
+  @override
+  String get delivery => 'Yetkazib berish';
+
+  @override
+  String get atRestaurant => 'Restoranda';
+
+  @override
+  String get pickup => 'Olib ketish';
+
+  @override
+  String get pickupHint => 'O‘zim olib ketaman';
+
+  @override
+  String get dineIn => 'Joyida';
+
+  @override
+  String get dineInHint => 'Restoranda yeyman';
+
+  @override
+  String get branchClosed => 'Yopiq';
+
+  @override
+  String get branchOpen => 'Ochiq';
+
+  @override
+  String get openAllDay => 'Kun-u tun ochiq';
+
+  @override
+  String get checkOrderTotal => 'Buyurtma summasini tekshiring';
+
+  @override
+  String get paymentStartFailed => 'To‘lovni boshlab bo‘lmadi';
+
+  @override
+  String get paymentConfirmFailed => 'To‘lovni tasdiqlab bo‘lmadi';
+
+  @override
+  String get paymentCancelled => 'To‘lov bekor qilindi';
+
+  @override
+  String get paymentConfirmCancelled => 'To‘lovni tasdiqlash bekor qilindi';
+
+  @override
+  String paymentOpenFailed(String branchName) {
+    return 'Buyurtma qabul qilindi, lekin to‘lov sahifasi ochilmadi. «$branchName» filiali bilan bog‘laning.';
+  }
+
+  @override
+  String get choosePayment => 'To‘lov usulini tanlang';
+
+  @override
+  String orderGoesToBranch(String branchName) {
+    return 'Buyurtma «$branchName» filialiga yuboriladi';
+  }
+
+  @override
+  String get addProducts => 'Buyurtmaga mahsulot qo‘shing';
+
+  @override
+  String get orderFailed => 'Buyurtmani rasmiylashtirib bo‘lmadi';
+
+  @override
+  String get orderSendFailed => 'Buyurtmani yuborib bo‘lmadi';
+
+  @override
+  String stockShort(String product) {
+    return '$product — mavjud emas yoki yetarli emas';
+  }
+
+  @override
+  String selectAgain(String product) {
+    return '$product — menyudan qayta tanlang';
+  }
+
+  @override
+  String get connectionFailed => 'Server bilan bog‘lanib bo‘lmadi';
+
+  @override
+  String get requestFailed => 'So‘rovni bajarib bo‘lmadi';
+
+  @override
+  String get orderConfirmed => 'Tasdiqlandi';
+
+  @override
+  String get orderCooking => 'Tayyorlanmoqda';
+
+  @override
+  String get orderReady => 'Tayyor';
+
+  @override
+  String get orderHandedOver => 'Topshirildi';
+
+  @override
+  String get orderCancelled => 'Bekor qilindi';
+
+  @override
+  String get orderSent => 'Yuborildi';
+
+  @override
+  String get orderCancelledNotice => 'Buyurtma bekor qilindi';
+
+  @override
+  String get orderAccepted => 'Qabul';
+
+  @override
+  String selectGroup(String group) {
+    return '«$group» bo‘limidan tanlang';
+  }
+
+  @override
+  String get addedToCart => 'Savatga qo‘shildi';
+
+  @override
+  String get productUnavailable => 'Mahsulot hozir mavjud emas';
+
+  @override
+  String get sizeLabel => 'O‘lcham';
+
+  @override
+  String get requiredOption => 'Majburiy';
+
+  @override
+  String get optionalOption => 'Ixtiyoriy';
+
+  @override
+  String chooseCount(int count) {
+    return '$count ta tanlang';
+  }
+
+  @override
+  String chooseRange(int min, int max) {
+    return '$min dan $max gacha tanlang';
+  }
+
+  @override
+  String upToCount(int count) {
+    return '$count tagacha';
+  }
+
+  @override
+  String get incorrectCredentials => 'Telefon raqami yoki parol noto‘g‘ri';
+
+  @override
+  String get credentialsRequired => 'Telefon raqami va parolni kiriting';
+
+  @override
+  String get registrationRequired => 'Ism, telefon raqami va parolni kiriting';
+
+  @override
+  String get nameRequired => 'Ismingizni kiriting';
+
+  @override
+  String get phoneLocked =>
+      'Ro‘yxatdan o‘tgach telefon raqamini o‘zgartirib bo‘lmaydi';
+
+  @override
+  String get phoneUnavailable => 'Bu raqam bilan ro‘yxatdan o‘tib bo‘lmaydi';
+
+  @override
+  String get smsFailed => 'SMS yuborib bo‘lmadi';
+
+  @override
+  String get smsExpired => 'Kod yaroqsiz yoki muddati tugagan';
+
+  @override
+  String get wrongCode => 'Kod noto‘g‘ri';
+
+  @override
+  String get registerAgain => 'Qayta ro‘yxatdan o‘ting';
+
+  @override
+  String get requestLimit =>
+      'Urinishlar juda ko‘p. Keyinroq qayta urinib ko‘ring.';
+
+  @override
+  String get serviceUnavailable => 'Xizmat vaqtincha ishlamayapti';
+
+  @override
+  String get addressRequired => 'Manzil nomi va manzilni kiriting';
+
+  @override
+  String get mapAddressRequired => 'Xaritadan manzilni tanlang';
+
+  @override
+  String get outsideDelivery => 'Manzil yetkazib berish hududidan tashqarida';
+
+  @override
+  String get deliveryUnavailable => 'Hozir yetkazib berish imkoni yo‘q';
+
+  @override
+  String get allClosed => 'Hozir barcha filiallar yopiq';
+
+  @override
+  String venueClosedHours(String hours) {
+    return 'Hozir yopiq. Ish vaqti: $hours';
+  }
+
+  @override
+  String closedBranch(String branchName) {
+    return 'Hozir «$branchName» filiali yopiq';
+  }
+
+  @override
+  String get checkHistory => 'Buyurtmani tarixdan tekshiring';
+
+  @override
+  String get menuOptionsChanged =>
+      'Savatdagi o‘lcham va qo‘shimchalarni tekshiring';
+
+  @override
+  String selectionLimit(int count) {
+    return 'Ko‘pi bilan $count ta tanlash mumkin';
+  }
+
+  @override
+  String get invalidSession => 'To‘lov seansi yaroqsiz';
 }

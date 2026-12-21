@@ -53,7 +53,14 @@ class _CategoryScreenState extends State<CategoryScreen> {
         child: Column(
           children: [
             _Header(
-              title: collection?.title ?? category!.title,
+              title:
+                  collection?.title ??
+                  state.categories
+                      .firstWhere(
+                        (current) => current.id == category!.id,
+                        orElse: () => category!,
+                      )
+                      .title,
               filterIndex: _filterIndex,
               onFilterChange: (i) => setState(() => _filterIndex = i),
               onOpenFilters: () => _showFiltersSheet(context, l10n),

@@ -132,7 +132,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ],
                           const SizedBox(height: 8),
                           Text(
-                            '${order.dateLabel} • ${order.location(Localizations.localeOf(context).languageCode == 'uz')}',
+                            '${order.dateLabel} • ${order.location(l10n)}',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: AppColors.textMain.withValues(
@@ -154,7 +154,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      '${item.title} x${item.quantity}',
+                                      '${state.orderItemTitle(item)} x${item.quantity}',
                                       style: Theme.of(
                                         context,
                                       ).textTheme.bodyMedium,

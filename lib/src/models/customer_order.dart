@@ -1,3 +1,4 @@
+import '../../l10n/app_localizations.dart';
 import 'cart_selection.dart';
 
 // Sales and the ledger use the same Asia/Tashkent calendar as the admin.
@@ -93,11 +94,32 @@ class CustomerOrder {
   final String orderType;
   final String paymentStatus;
   bool get delivery => orderType == 'delivery';
-  String location(bool uz) {
-    if (!uz || delivery) return addressTitle;
-    final name = addressTitle.replaceFirst(RegExp(r'^[^:]+:\s*'), '');
+  String location(AppLocalizations strings) {
+    if (delivery) {
+      // Only the server's field prefixes are localized, not the customer's text.
+      final labels = {
+        'Подъезд': strings.entrance,
+        'Этаж': strings.floor,
+        'Комментарий': strings.comment,
+      };
+      final comment = addressTitle.indexOf(', Комментарий: ');
+      final end = comment == -1 ? addressTitle.length : comment;
+      final address = addressTitle
+          .substring(0, end)
+          .replaceAllMapped(
+            RegExp(r'(^|, )(Подъезд|Этаж): '),
+            (m) => '${m[1]}${labels[m[2]]}: ',
+          );
+      return comment == -1
+          ? address
+          : '$address, ${strings.comment}: ${addressTitle.substring(end + ', Комментарий: '.length)}';
+    }
+    final name = addressTitle.replaceFirst(
+      RegExp(r'^(Самовывоз|В ресторане|На месте|Olib ketish|Restoranda):\s*'),
+      '',
+    );
     return [
-      orderType == 'pickup' ? 'Olib ketish' : 'Restoranda',
+      orderType == 'pickup' ? strings.pickup : strings.atRestaurant,
       name,
     ].where((part) => part.isNotEmpty).join(': ');
   }

@@ -46,7 +46,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _saving = false);
     if (!result.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error ?? 'Не удалось сохранить профиль')),
+        SnackBar(
+          content: Text(
+            result.error ?? AppLocalizations.of(context)!.profileSaveFailed,
+          ),
+        ),
       );
       return;
     }

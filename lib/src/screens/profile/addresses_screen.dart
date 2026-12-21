@@ -15,7 +15,11 @@ class AddressesScreen extends StatelessWidget {
 
   void _showError(BuildContext context, String? message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message ?? 'Не удалось сохранить адрес')),
+      SnackBar(
+        content: Text(
+          message ?? AppLocalizations.of(context)!.addressSaveFailed,
+        ),
+      ),
     );
   }
 
@@ -133,10 +137,12 @@ class AddressesScreen extends StatelessWidget {
                           const SizedBox(height: 10),
                           InkWell(
                             borderRadius: BorderRadius.circular(14),
-                            onTap: AppConfig.local ? null : () => _openInYandexMaps(
-                              latitude: address.latitude!,
-                              longitude: address.longitude!,
-                            ),
+                            onTap: AppConfig.local
+                                ? null
+                                : () => _openInYandexMaps(
+                                    latitude: address.latitude!,
+                                    longitude: address.longitude!,
+                                  ),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -304,23 +310,25 @@ class AddressesScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      onPressed: AppConfig.local ? null : () async {
-                        final result = await Navigator.of(context)
-                            .push<AddressMapSelection>(
-                              AppPageRoute(
-                                builder: (_) => AddressMapPickerScreen(
-                                  initialLatitude: latitude,
-                                  initialLongitude: longitude,
-                                ),
-                              ),
-                            );
-                        if (result == null) return;
-                        lineController.text = result.addressLine;
-                        setModalState(() {
-                          latitude = result.latitude;
-                          longitude = result.longitude;
-                        });
-                      },
+                      onPressed: AppConfig.local
+                          ? null
+                          : () async {
+                              final result = await Navigator.of(context)
+                                  .push<AddressMapSelection>(
+                                    AppPageRoute(
+                                      builder: (_) => AddressMapPickerScreen(
+                                        initialLatitude: latitude,
+                                        initialLongitude: longitude,
+                                      ),
+                                    ),
+                                  );
+                              if (result == null) return;
+                              lineController.text = result.addressLine;
+                              setModalState(() {
+                                latitude = result.latitude;
+                                longitude = result.longitude;
+                              });
+                            },
                       icon: const Icon(Icons.location_on_rounded),
                       label: Text(l10n.findAddressOnMap),
                     ),

@@ -182,9 +182,7 @@ class _CartScreenState extends State<CartScreen> {
           setState(() => _submitting = false);
           if (!result.ok) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(result.error ?? 'Не удалось оформить заказ'),
-              ),
+              SnackBar(content: Text(result.error ?? l10n.orderFailed)),
             );
             return;
           }
@@ -220,11 +218,11 @@ class _CartScreenState extends State<CartScreen> {
     final branch = resolved.branch;
     if (branch != null && branch.hasPaymentLinks) {
       if (!mounted) {
-        return const OrderPlacementResult(ok: false, error: 'Оплата отменена');
+        return OrderPlacementResult(ok: false, error: l10n.paymentCancelled);
       }
       final provider = await _showPaymentProviderSheet(branch);
       if (provider == null) {
-        return const OrderPlacementResult(ok: false, error: 'Оплата отменена');
+        return OrderPlacementResult(ok: false, error: l10n.paymentCancelled);
       }
       final result = await state.placeLinkPaymentOrder(
         products,
@@ -240,14 +238,11 @@ class _CartScreenState extends State<CartScreen> {
       final uri = Uri.tryParse(url);
       final opened =
           uri != null &&
-          !AppConfig.local && await launchUrl(uri, mode: LaunchMode.externalApplication);
+          !AppConfig.local &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Заказ оформлен, но не удалось открыть оплату. Свяжитесь с филиалом «${branch.name}».',
-            ),
-          ),
+          SnackBar(content: Text(l10n.paymentOpenFailed(branch.name))),
         );
       }
       return result;
@@ -255,11 +250,11 @@ class _CartScreenState extends State<CartScreen> {
 
     // 2. У филиала нет своих ссылок — общая оплата картой (Plum).
     if (!mounted) {
-      return const OrderPlacementResult(ok: false, error: 'Оплата отменена');
+      return OrderPlacementResult(ok: false, error: l10n.paymentCancelled);
     }
     final cardInput = await _showCardPaymentSheet(state);
     if (cardInput == null) {
-      return const OrderPlacementResult(ok: false, error: 'Оплата отменена');
+      return OrderPlacementResult(ok: false, error: l10n.paymentCancelled);
     }
 
     final start = await state.startPlumPayment(
@@ -276,13 +271,13 @@ class _CartScreenState extends State<CartScreen> {
     }
 
     if (!context.mounted) {
-      return const OrderPlacementResult(ok: false, error: 'Оплата отменена');
+      return OrderPlacementResult(ok: false, error: l10n.paymentCancelled);
     }
     final otp = await _showOtpSheet(start.otpSentPhone ?? '');
     if (otp == null) {
-      return const OrderPlacementResult(
+      return OrderPlacementResult(
         ok: false,
-        error: 'Подтверждение оплаты отменено',
+        error: l10n.paymentConfirmCancelled,
       );
     }
 
@@ -306,7 +301,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<String?> _showPaymentProviderSheet(BranchPaymentInfo branch) {
-    final uz = Localizations.localeOf(context).languageCode == 'uz';
+    final l10n = AppLocalizations.of(context)!;
     return showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.bgWhite,
@@ -378,16 +373,14 @@ class _CartScreenState extends State<CartScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  uz ? "To'lov tizimini tanlang" : 'Выберите способ оплаты',
+                  l10n.choosePayment,
                   style: Theme.of(
                     context,
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  uz
-                      ? 'Buyurtma «${branch.name}» filialiga yuboriladi'
-                      : 'Заказ будет отправлен в филиал «${branch.name}»',
+                  l10n.orderGoesToBranch(branch.name),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textMain.withValues(alpha: 0.6),
                   ),
@@ -711,7 +704,7 @@ class _CartScreenState extends State<CartScreen> {
                           }
                           Navigator.of(sheetContext).pop(otp);
                         },
-                        child: Text(_confirmText(context)),
+                        child: Text(l10n.confirm),
                       ),
                     ),
                   ],
@@ -793,12 +786,6 @@ class _SmsOtpDotsField extends StatelessWidget {
       ),
     );
   }
-}
-
-String _confirmText(BuildContext context) {
-  return Localizations.localeOf(context).languageCode == 'uz'
-      ? 'Tasdiqlash'
-      : 'Подтвердить';
 }
 
 class _AddressCard extends StatelessWidget {

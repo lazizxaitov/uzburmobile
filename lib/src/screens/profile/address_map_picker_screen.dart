@@ -333,15 +333,17 @@ class _AddressMapPickerScreenState extends State<AddressMapPickerScreen> {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
-              child: YandexMap(
-                onMapCreated: _onMapCreated,
-                onCameraPositionChanged: (cameraPosition, _, finished) {
-                  _selectedPoint = cameraPosition.target;
-                  if (finished) {
-                    _loadAddressForPoint(cameraPosition.target);
-                  }
-                },
-              ),
+              child: AppConfig.local
+                  ? const SizedBox.expand()
+                  : YandexMap(
+                      onMapCreated: _onMapCreated,
+                      onCameraPositionChanged: (cameraPosition, _, finished) {
+                        _selectedPoint = cameraPosition.target;
+                        if (finished) {
+                          _loadAddressForPoint(cameraPosition.target);
+                        }
+                      },
+                    ),
             ),
           ),
           Positioned(

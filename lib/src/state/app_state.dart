@@ -15,6 +15,7 @@ import '../models/cart_selection.dart';
 import '../models/customer_order.dart';
 import '../models/category.dart';
 import '../models/product.dart';
+import '../utils/api_messages.dart';
 
 class OrderPlacementResult {
   const OrderPlacementResult({
@@ -157,7 +158,7 @@ class AppState extends ChangeNotifier {
   bool _authorized = false;
   int? _customerId;
   String _customerToken = '';
-  String _customerName = 'Гость';
+  String _customerName = '';
   String _customerPhone = '';
   int _bonusBalance = 0;
   String _cafeName = 'Uzbur';
@@ -186,12 +187,14 @@ class AppState extends ChangeNotifier {
   // A disk snapshot is not evidence that an item is still for sale.
   bool _catalogVerified = false;
   Map<String, Product> _availableProducts = const {};
-  bool hasProduct(String id) => _availableProducts.containsKey(id);
+  Product? productById(String id) => _availableProducts[id];
+  bool hasProduct(String id) => productById(id) != null;
 
   bool _validCartLine(String key) {
     final product = _availableProducts[CartSelection.productIdOfKey(key)];
     return product != null && CartSelection.fromKey(key).isValidFor(product);
   }
+
   List<BannerItem> _banners = const <BannerItem>[];
   final List<Address> _addresses = <Address>[];
   final _transactions = <BonusTransaction>[];
@@ -214,14 +217,21 @@ class AppState extends ChangeNotifier {
 
   void systemLocalesChanged() {
     if (_locale != null) return;
+    _refreshLocalizedCatalog();
     notifyListeners();
     loadRemoteCatalog();
   }
 
+  AppLocalizations get _strings => lookupAppLocalizations(locale);
+
   bool get authorized => _authorized;
   int? get customerId => _customerId;
   String get customerToken => _customerToken;
-  String get customerName => _customerName;
+  String get customerName =>
+      !_authorized || _customerName.isEmpty ? _strings.guest : _customerName;
+  // The existing order API uses a fixed guest name regardless of UI language.
+  String get _orderCustomerName =>
+      _customerName.isEmpty ? 'Гость' : _customerName;
   String get customerPhone => _customerPhone;
   int get bonusBalance => _bonusBalance;
   String get cafeName => _cafeName;
@@ -297,7 +307,8 @@ class AppState extends ChangeNotifier {
     if (!_catalogVerified) return const [];
     final lines = <CartLineView>[];
     for (final entry in _cart.entries) {
-      final product = _availableProducts[CartSelection.productIdOfKey(entry.key)];
+      final product =
+          _availableProducts[CartSelection.productIdOfKey(entry.key)];
       if (product == null || entry.value <= 0) continue;
       final selection = CartSelection.fromKey(entry.key);
       if (!selection.isValidFor(product)) continue;
@@ -369,7 +380,9 @@ class AppState extends ChangeNotifier {
         headers: _jsonHeaders(),
       );
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        final payload = jsonDecode(response.body) as Map<String, dynamic>?;
+        final payload =
+            jsonDecode(utf8.decode(response.bodyBytes))
+                as Map<String, dynamic>?;
         _branches = ((payload?['items'] as List<dynamic>?) ?? const []).map((
           raw,
         ) {
@@ -426,7 +439,7 @@ class AppState extends ChangeNotifier {
   }
 
   String get _fulfillmentError =>
-      _orderType.isDelivery ? 'Выберите адрес' : 'Выберите филиал';
+      _orderType.isDelivery ? _strings.chooseAddress : _strings.chooseBranch;
 
   PaymentMethodAvailability get paymentAvailability =>
       PaymentMethodAvailability(
@@ -439,6 +452,7 @@ class AppState extends ChangeNotifier {
     _locale = locale != null && AppLocalizations.delegate.isSupported(locale)
         ? locale
         : null;
+    _refreshLocalizedCatalog();
     notifyListeners();
     _persistUserState();
     loadRemoteCatalog();
@@ -454,9 +468,7 @@ class AppState extends ChangeNotifier {
     _authorized = value;
     _customerId = value ? customerId : null;
     _customerToken = value ? token : '';
-    _customerName = value
-        ? ((name?.trim().isNotEmpty ?? false) ? name!.trim() : 'Гость')
-        : 'Гость';
+    _customerName = value ? name?.trim() ?? '' : '';
     _customerPhone = value ? (phone?.trim() ?? '') : '';
     if (!value) {
       _bonusBalance = 0;
@@ -515,17 +527,11 @@ class AppState extends ChangeNotifier {
       if (token.isNotEmpty) {
         await _deleteRemoteWithToken('/api/public/account', token);
       }
-      return const AppActionResult(
-        ok: false,
-        error: 'Сервер не запросил SMS-код. Обновите backend админки.',
-      );
+      return AppActionResult(ok: false, error: _strings.otpMissing);
     }
     final account = response.data?['account'] as Map<String, dynamic>?;
     if (token.isEmpty || account == null) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Не удалось создать аккаунт',
-      );
+      return AppActionResult(ok: false, error: _strings.registrationFailed);
     }
     await _applyRemoteAccount(account, token: token);
     return const AppActionResult(ok: true);
@@ -562,10 +568,7 @@ class AppState extends ChangeNotifier {
     final token = response.data?['token']?.toString() ?? '';
     final account = response.data?['account'] as Map<String, dynamic>?;
     if (token.isEmpty || account == null) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Не удалось выполнить вход',
-      );
+      return AppActionResult(ok: false, error: _strings.loginFailed);
     }
     await _applyRemoteAccount(account, token: token);
     return const AppActionResult(ok: true);
@@ -576,10 +579,7 @@ class AppState extends ChangeNotifier {
     required String phone,
   }) async {
     if (_customerToken.isEmpty) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Сначала войдите в аккаунт',
-      );
+      return AppActionResult(ok: false, error: _strings.signInFirst);
     }
     final response = await _putJson('/api/public/account', {
       'fullName': name.trim(),
@@ -588,10 +588,7 @@ class AppState extends ChangeNotifier {
     if (!response.ok) return AppActionResult(ok: false, error: response.error);
     final account = response.data?['account'] as Map<String, dynamic>?;
     if (account == null) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Не удалось сохранить профиль',
-      );
+      return AppActionResult(ok: false, error: _strings.profileSaveFailed);
     }
     await _applyRemoteAccount(account, token: _customerToken);
     return const AppActionResult(ok: true);
@@ -611,10 +608,7 @@ class AppState extends ChangeNotifier {
     if (!response.ok) return AppActionResult(ok: false, error: response.error);
     final account = response.data?['account'] as Map<String, dynamic>?;
     if (account == null) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Не удалось сохранить адрес',
-      );
+      return AppActionResult(ok: false, error: _strings.addressSaveFailed);
     }
     await _applyRemoteAccount(account, token: _customerToken);
     return const AppActionResult(ok: true);
@@ -635,10 +629,7 @@ class AppState extends ChangeNotifier {
     if (!response.ok) return AppActionResult(ok: false, error: response.error);
     final account = response.data?['account'] as Map<String, dynamic>?;
     if (account == null) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Не удалось обновить адрес',
-      );
+      return AppActionResult(ok: false, error: _strings.addressUpdateFailed);
     }
     await _applyRemoteAccount(account, token: _customerToken);
     return const AppActionResult(ok: true);
@@ -649,10 +640,7 @@ class AppState extends ChangeNotifier {
     if (!response.ok) return AppActionResult(ok: false, error: response.error);
     final account = response.data?['account'] as Map<String, dynamic>?;
     if (account == null) {
-      return const AppActionResult(
-        ok: false,
-        error: 'Не удалось удалить адрес',
-      );
+      return AppActionResult(ok: false, error: _strings.addressDeleteFailed);
     }
     await _applyRemoteAccount(account, token: _customerToken);
     return const AppActionResult(ok: true);
@@ -667,7 +655,7 @@ class AppState extends ChangeNotifier {
       }
     }
     if (current == null) {
-      return const AppActionResult(ok: false, error: 'Адрес не найден');
+      return AppActionResult(ok: false, error: _strings.addressNotFound);
     }
     return updateAddress(current.copyWith(isDefault: true));
   }
@@ -801,7 +789,7 @@ class AppState extends ChangeNotifier {
     if (!_orderType.isDelivery) {
       final branch = selectedBranch;
       if (branch == null) {
-        return const BranchResolveResult(error: 'Выберите филиал');
+        return BranchResolveResult(error: _strings.chooseBranch);
       }
       return BranchResolveResult(
         branch: BranchPaymentInfo(
@@ -814,7 +802,7 @@ class AppState extends ChangeNotifier {
     }
     final address = defaultAddress;
     if (address == null) {
-      return const BranchResolveResult(error: 'Выберите адрес');
+      return BranchResolveResult(error: _strings.chooseAddress);
     }
     final uri = Uri.parse(
       '${AppConfig.adminBaseUrl}/api/public/branches/resolve',
@@ -828,17 +816,19 @@ class AppState extends ChangeNotifier {
           'longitude': address.longitude,
         }),
       );
-      final payload = jsonDecode(response.body) as Map<String, dynamic>?;
+      final payload =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>?;
       if (response.statusCode == 404) {
         // Старый сервер без филиалов — работаем как раньше.
         return const BranchResolveResult();
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final error = payload?['error']?.toString().trim();
         return BranchResolveResult(
-          error: error?.isNotEmpty == true
-              ? error
-              : 'Не удалось определить филиал',
+          error: _strings.apiError(
+            payload?['error'],
+            status: response.statusCode,
+            fallback: _strings.branchResolveFailed,
+          ),
         );
       }
       final branch = payload?['branch'] as Map<String, dynamic>?;
@@ -852,7 +842,7 @@ class AppState extends ChangeNotifier {
         ),
       );
     } catch (_) {
-      return const BranchResolveResult(error: 'Не удалось определить филиал');
+      return BranchResolveResult(error: _strings.branchResolveFailed);
     }
   }
 
@@ -861,14 +851,14 @@ class AppState extends ChangeNotifier {
     final before = Map.of(_cart);
     final amount = cartTotalUzs;
     if (!await loadRemoteCatalog(forceRefresh: true)) {
-      return lookupAppLocalizations(locale).catalogRefreshFailed;
+      return _strings.catalogRefreshFailed;
     }
     if (before.isEmpty ||
         confirmed.any((p) => !hasProduct(p.id)) ||
         !mapEquals(before, _cart) ||
         amount != cartTotalUzs ||
         cartLines.length != _cart.length) {
-      return lookupAppLocalizations(locale).cartMenuChanged;
+      return _strings.cartMenuChanged;
     }
     return null;
   }
@@ -883,7 +873,7 @@ class AppState extends ChangeNotifier {
     if (error != null || amountUzs != cartTotalUzs) {
       return PlumPaymentStartResult(
         ok: false,
-        error: error ?? 'Проверьте сумму заказа',
+        error: error ?? _strings.checkOrderTotal,
       );
     }
     final extraId = 'UZBUR-${DateTime.now().millisecondsSinceEpoch}';
@@ -902,12 +892,16 @@ class AppState extends ChangeNotifier {
           'transactionData': 'Uzbur mobile order $extraId',
         }),
       );
-      final payload = jsonDecode(response.body) as Map<String, dynamic>?;
+      final payload =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>?;
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final error = payload?['error']?.toString().trim();
         return PlumPaymentStartResult(
           ok: false,
-          error: error?.isNotEmpty == true ? error : 'Не удалось начать оплату',
+          error: _strings.apiError(
+            payload?['error'],
+            status: response.statusCode,
+            fallback: _strings.paymentStartFailed,
+          ),
         );
       }
       final result = payload?['result'] as Map<String, dynamic>? ?? const {};
@@ -918,9 +912,9 @@ class AppState extends ChangeNotifier {
         otpSentPhone: result['otpSentPhone']?.toString(),
       );
     } catch (_) {
-      return const PlumPaymentStartResult(
+      return PlumPaymentStartResult(
         ok: false,
-        error: 'Не удалось начать оплату',
+        error: _strings.paymentStartFailed,
       );
     }
   }
@@ -938,7 +932,7 @@ class AppState extends ChangeNotifier {
     }
     final items = _buildOrderItems(products);
     if (items.isEmpty) {
-      return const OrderPlacementResult(ok: false, error: 'Добавьте товары');
+      return OrderPlacementResult(ok: false, error: _strings.addProducts);
     }
 
     final uri = Uri.parse(
@@ -951,20 +945,22 @@ class AppState extends ChangeNotifier {
         body: jsonEncode({
           'session': session,
           'otp': otp,
-          'customerName': _customerName,
+          'customerName': _orderCustomerName,
           'customerPhone': _customerPhone,
           ...fulfillment,
           'items': _orderPayloadItems(),
         }),
       );
-      final payload = jsonDecode(response.body) as Map<String, dynamic>?;
+      final payload =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>?;
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final error = payload?['error']?.toString().trim();
         return OrderPlacementResult(
           ok: false,
-          error: error?.isNotEmpty == true
-              ? error
-              : 'Не удалось подтвердить оплату',
+          error: _strings.apiError(
+            payload?['error'],
+            status: response.statusCode,
+            fallback: _strings.paymentConfirmFailed,
+          ),
         );
       }
       final placedOrder = payload?['order'] as Map<String, dynamic>?;
@@ -975,9 +971,9 @@ class AppState extends ChangeNotifier {
         totalUzs: (placedOrder?['total'] as num?)?.round(),
       );
     } catch (_) {
-      return const OrderPlacementResult(
+      return OrderPlacementResult(
         ok: false,
-        error: 'Не удалось подтвердить оплату',
+        error: _strings.paymentConfirmFailed,
       );
     }
   }
@@ -1007,7 +1003,7 @@ class AppState extends ChangeNotifier {
     required Map<String, Object?> payment,
   }) async {
     if (_cart.isEmpty || products.isEmpty) {
-      return const OrderPlacementResult(ok: false, error: 'Корзина пуста');
+      return OrderPlacementResult(ok: false, error: _strings.cartEmpty);
     }
     final error = await _checkBasket(products);
     if (error != null) return OrderPlacementResult(ok: false, error: error);
@@ -1018,13 +1014,13 @@ class AppState extends ChangeNotifier {
 
     final items = _buildOrderItems(products);
     if (items.isEmpty) {
-      return const OrderPlacementResult(ok: false, error: 'Добавьте товары');
+      return OrderPlacementResult(ok: false, error: _strings.addProducts);
     }
 
     final uri = Uri.parse('${AppConfig.adminBaseUrl}/api/public/orders');
     try {
       final body = jsonEncode({
-        'customerName': _customerName,
+        'customerName': _orderCustomerName,
         'customerPhone': _customerPhone,
         ...fulfillment,
         'payment': payment,
@@ -1040,14 +1036,16 @@ class AppState extends ChangeNotifier {
         body: body,
       );
 
-      final payload = jsonDecode(response.body) as Map<String, dynamic>?;
+      final payload =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>?;
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final error = payload?['error']?.toString().trim();
         return OrderPlacementResult(
           ok: false,
-          error: error?.isNotEmpty == true
-              ? error
-              : 'Не удалось оформить заказ',
+          error: _strings.apiError(
+            payload?['error'],
+            status: response.statusCode,
+            fallback: _strings.orderFailed,
+          ),
         );
       }
 
@@ -1062,10 +1060,7 @@ class AppState extends ChangeNotifier {
         totalUzs: (placedOrder?['total'] as num?)?.round(),
       );
     } catch (_) {
-      return const OrderPlacementResult(
-        ok: false,
-        error: 'Не удалось отправить заказ',
-      );
+      return OrderPlacementResult(ok: false, error: _strings.orderSendFailed);
     }
   }
 
@@ -1155,19 +1150,12 @@ class AppState extends ChangeNotifier {
   bool _repeating = false;
 
   // Build a complete draft before changing the cart. Never submit an order here.
-  Future<AppActionResult> repeatOrder(
-    CustomerOrder order, {
-    required String language,
-  }) async {
+  Future<AppActionResult> repeatOrder(CustomerOrder order) async {
     if (_repeating) return const AppActionResult(ok: false);
     _repeating = true;
-    final uz = language == 'uz';
     try {
       if (!await loadRemoteCatalog(forceRefresh: true)) {
-        return AppActionResult(
-          ok: false,
-          error: lookupAppLocalizations(locale).catalogRefreshFailed,
-        );
+        return AppActionResult(ok: false, error: _strings.catalogRefreshFailed);
       }
       final byId = {for (final product in products) product.id: product};
       final draft = Map.of(_cart);
@@ -1181,11 +1169,7 @@ class AppState extends ChangeNotifier {
             (product.stock != null && qty > product.stock!)) {
           return AppActionResult(
             ok: false,
-            error:
-                item.title +
-                (uz
-                    ? ' — mavjud emas yoki yetarli emas'
-                    : ' — нет в наличии или недостаточно'),
+            error: _strings.stockShort(orderItemTitle(item)),
           );
         }
         final selection = item.selection.withAutoOptions(product);
@@ -1204,11 +1188,7 @@ class AppState extends ChangeNotifier {
             })) {
           return AppActionResult(
             ok: false,
-            error:
-                product.title +
-                (uz
-                    ? ' — menyudan qayta tanlang'
-                    : ' — выберите заново в меню'),
+            error: _strings.selectAgain(product.title),
           );
         }
         draft.update(
@@ -1252,10 +1232,10 @@ class AppState extends ChangeNotifier {
       );
       return _parseApiResponse(response);
     } catch (_) {
-      return const _ApiResult(
+      return _ApiResult(
         ok: false,
         statusCode: 0,
-        error: 'Ошибка соединения с сервером',
+        error: _strings.connectionFailed,
       );
     }
   }
@@ -1269,10 +1249,10 @@ class AppState extends ChangeNotifier {
       );
       return _parseApiResponse(response);
     } catch (_) {
-      return const _ApiResult(
+      return _ApiResult(
         ok: false,
         statusCode: 0,
-        error: 'Ошибка соединения с сервером',
+        error: _strings.connectionFailed,
       );
     }
   }
@@ -1286,10 +1266,10 @@ class AppState extends ChangeNotifier {
       );
       return _parseApiResponse(response);
     } catch (_) {
-      return const _ApiResult(
+      return _ApiResult(
         ok: false,
         statusCode: 0,
-        error: 'Ошибка соединения с сервером',
+        error: _strings.connectionFailed,
       );
     }
   }
@@ -1302,10 +1282,10 @@ class AppState extends ChangeNotifier {
       );
       return _parseApiResponse(response);
     } catch (_) {
-      return const _ApiResult(
+      return _ApiResult(
         ok: false,
         statusCode: 0,
-        error: 'Ошибка соединения с сервером',
+        error: _strings.connectionFailed,
       );
     }
   }
@@ -1323,10 +1303,10 @@ class AppState extends ChangeNotifier {
       );
       return _parseApiResponse(response);
     } catch (_) {
-      return const _ApiResult(
+      return _ApiResult(
         ok: false,
         statusCode: 0,
-        error: 'Ошибка соединения с сервером',
+        error: _strings.connectionFailed,
       );
     }
   }
@@ -1339,7 +1319,7 @@ class AppState extends ChangeNotifier {
   }
 
   _ApiResult _parseApiResponse(http.Response response) {
-    final body = response.body.trim();
+    final body = utf8.decode(response.bodyBytes).trim();
     Map<String, dynamic> data = const <String, dynamic>{};
     if (body.isNotEmpty) {
       final decoded = jsonDecode(body);
@@ -1351,7 +1331,7 @@ class AppState extends ChangeNotifier {
       return _ApiResult(
         ok: false,
         statusCode: response.statusCode,
-        error: data['error']?.toString() ?? 'Ошибка запроса',
+        error: _strings.apiError(data['error'], status: response.statusCode),
         data: data,
       );
     }
@@ -1401,8 +1381,6 @@ class AppState extends ChangeNotifier {
       final json =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       if (json['products'] is! List) return false;
-      final lang = locale.languageCode;
-
       final settings = json['settings'] as Map<String, dynamic>?;
       _cafeName = (settings?['cafe_name'] as String?)?.trim().isNotEmpty == true
           ? settings!['cafe_name'] as String
@@ -1429,189 +1407,8 @@ class AppState extends ChangeNotifier {
       _splashSubtitleUz = (settings?['splash_subtitle_uz'] as String?) ?? '';
       _splashShowOnce = ((settings?['splash_show_once'] as num?) ?? 1) == 1;
 
-      final categoriesRaw = (json['categories'] as List<dynamic>? ?? const []);
-      final productsRaw = (json['products'] as List<dynamic>)
-          .where((row) => row['is_active'] != 0 && row['is_active'] != false)
-          .toList();
-      final bannersRaw = (json['banners'] as List<dynamic>? ?? const []);
-
-      _categories = categoriesRaw.map((item) {
-        final map = item as Map<String, dynamic>;
-        final title = _pickLocalized(map['name_ru'], map['name_uz'], lang);
-        return Category(
-          id: '${map['id']}',
-          title: title,
-          productCount: 0,
-          imageUrl: _resolveAdminUrl(map['image_url'] as String?),
-        );
-      }).toList();
-
-      _products = productsRaw.map((item) {
-        final map = item as Map<String, dynamic>;
-        final description = _pickLocalized(
-          map['description_text_ru'],
-          map['description_text_uz'],
-          lang,
-        );
-        final images = ((map['images'] as List<dynamic>?) ?? const [])
-            .map((image) => image.toString())
-            .where((url) => url.isNotEmpty)
-            .map(_resolveAdminUrl)
-            .toList();
-        return Product(
-          // iiko imports no physical stock (writes 0 on every new item).
-          stock: map['synced_from_iiko'] == 1 && map['stock'] == 0
-              ? null
-              : (map['stock'] as num?)?.toInt(),
-          searchText: [
-            map['title_uz'],
-            map['title_ru'],
-            map['sku'],
-          ].whereType<String>().join(' '),
-          id: '${map['id']}',
-          categoryId: map['category_id'] == null ? '' : '${map['category_id']}',
-          title: _pickLocalized(map['title_ru'], map['title_uz'], lang),
-          description: description,
-          priceUzs: _parseNum(map['price']).round(),
-          rating: _parseNum(map['rating']).toDouble(),
-          imageUrls: images,
-          ingredients: _parseIngredients(
-            _pickLocalized(map['ingredients_ru'], map['ingredients_uz'], lang),
-          ),
-          badge:
-              _pickLocalized(
-                map['badge_ru'],
-                map['badge_uz'],
-                lang,
-              ).trim().isEmpty
-              ? null
-              : _pickLocalized(map['badge_ru'], map['badge_uz'], lang),
-          portions: ((map['portionOptions'] as List<dynamic>?) ?? const []).map(
-            (raw) {
-              final portion = raw as Map<String, dynamic>;
-              return ProductPortion(
-                id: '${portion['id']}',
-                title: _pickLocalized(
-                  portion['label_ru'],
-                  portion['label_uz'],
-                  lang,
-                ),
-                priceUzs: _parseNum(portion['price']).round(),
-              );
-            },
-          ).toList(),
-          modifierGroups: ((map['modifierGroups'] as List<dynamic>?) ?? const [])
-              .map((raw) {
-                final group = raw as Map<String, dynamic>;
-                return ModifierGroup(
-                  id: '${group['id']}',
-                  title: _pickLocalized(
-                    group['name_ru'],
-                    group['name_uz'],
-                    lang,
-                  ),
-                  minQty: _parseNum(group['min_qty']).round(),
-                  // Товар с ценой 0: обязательная группа — это варианты товара,
-                  // выбрать можно только один.
-                  // Правила, заданные в админке вручную (например, пицца 50/50), не трогаем.
-                  maxQty:
-                      group['manual_rules'] != true &&
-                          _parseNum(map['price']).round() == 0 &&
-                          _parseNum(group['min_qty']).round() >= 1
-                      ? 1
-                      : _parseNum(group['max_qty'] ?? 1).round(),
-                  freeQty: _parseNum(group['free_qty']).round(),
-                  isHidden: group['is_hidden'] == true,
-                  options: ((group['options'] as List<dynamic>?) ?? const [])
-                      .map((rawOption) {
-                        final option = rawOption as Map<String, dynamic>;
-                        return ModifierOption(
-                          id: '${option['id']}',
-                          title: _pickLocalized(
-                            option['name_ru'],
-                            option['name_uz'],
-                            lang,
-                          ),
-                          priceUzs: _parseNum(option['price']).round(),
-                          maxQty: _parseNum(option['max_qty'] ?? 1).round(),
-                          defaultQty: _parseNum(option['default_qty']).round(),
-                          portionPrices: _parsePriceMap(
-                            option['portion_prices'],
-                          ),
-                          autoTriggers:
-                              ((option['auto_triggers'] as List<dynamic>?) ??
-                                      const [])
-                                  .map((item) => '$item')
-                                  .toList(),
-                        );
-                      })
-                      .toList(),
-                );
-              })
-              .where((group) => group.options.isNotEmpty)
-              .toList(),
-        );
-      }).toList();
-
-      final counts = <String, int>{};
-      for (final product in _products) {
-        counts.update(
-          product.categoryId,
-          (value) => value + 1,
-          ifAbsent: () => 1,
-        );
-      }
-      // Фото категории по умолчанию — фото последнего добавленного товара категории.
-      final latestImageByCategory = <String, String>{};
-      final latestDateByCategory = <String, String>{};
-      for (final item in productsRaw) {
-        final map = item as Map<String, dynamic>;
-        final categoryId = map['category_id']?.toString();
-        final images = (map['images'] as List<dynamic>?) ?? const [];
-        if (categoryId == null || images.isEmpty) continue;
-        final url = images.first.toString();
-        if (url.isEmpty) continue;
-        final createdAt = map['created_at']?.toString() ?? '';
-        final current = latestDateByCategory[categoryId];
-        if (current == null || createdAt.compareTo(current) > 0) {
-          latestDateByCategory[categoryId] = createdAt;
-          latestImageByCategory[categoryId] = _resolveAdminUrl(url);
-        }
-      }
-
-      _categories = _categories
-          .map(
-            (category) => Category(
-              id: category.id,
-              title: category.title,
-              productCount: counts[category.id] ?? 0,
-              imageUrl: category.imageUrl.isNotEmpty
-                  ? category.imageUrl
-                  : latestImageByCategory[category.id] ?? '',
-            ),
-          )
-          .toList();
-
-      _banners = bannersRaw.map((item) {
-        final map = item as Map<String, dynamic>;
-        return BannerItem(
-          id: '${map['id']}',
-          title: _pickLocalized(map['title_ru'], map['title_uz'], lang),
-          imageUrl: _resolveAdminUrl(map['image_url'] as String?),
-          bannerType: (map['banner_type'] as String?) ?? 'image',
-          useTargetImage:
-              map['use_target_image'] == 1 || map['use_target_image'] == true,
-          targetProductId: map['target_product_id']?.toString(),
-          targetCategoryId: map['target_category_id']?.toString(),
-          targetProductIds: (map['target_product_ids']?.toString() ?? '')
-              .split(',')
-              .map((id) => id.trim())
-              .where((id) => id.isNotEmpty)
-              .toList(),
-          linkUrl: map['link_url'] as String?,
-        );
-      }).toList();
-      _availableProducts = {for (final p in _products) p.id: p};
+      _localizeCatalog(json);
+      _verifiedCatalog = json;
       _catalogVerified = true;
       final previousSize = _cart.length;
       _cart.removeWhere((key, _) => !_validCartLine(key));
@@ -1627,6 +1424,213 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  // Reuse only this session's verified public response, never the unverified disk cache.
+  Map<String, dynamic>? _verifiedCatalog;
+  Map<String, Map<String, dynamic>> _productRows = const {};
+
+  void _refreshLocalizedCatalog() {
+    final data = _verifiedCatalog;
+    if (data != null) _localizeCatalog(data);
+  }
+
+  void _localizeCatalog(Map<String, dynamic> json) {
+    final lang = locale.languageCode;
+    final categoriesRaw = (json['categories'] as List<dynamic>? ?? const []);
+    final productsRaw = (json['products'] as List<dynamic>)
+        .where((row) => row['is_active'] != 0 && row['is_active'] != false)
+        .toList();
+    final bannersRaw = (json['banners'] as List<dynamic>? ?? const []);
+
+    _categories = categoriesRaw.map((item) {
+      final map = item as Map<String, dynamic>;
+      final title = _pickLocalized(map['name_ru'], map['name_uz'], lang);
+      return Category(
+        id: '${map['id']}',
+        title: title,
+        productCount: 0,
+        imageUrl: _resolveAdminUrl(map['image_url'] as String?),
+      );
+    }).toList();
+
+    _productRows = {
+      for (final row in productsRaw)
+        '${row['id']}': row as Map<String, dynamic>,
+    };
+    _products = productsRaw.map((row) => _readProduct(row, lang)).toList();
+
+    final counts = <String, int>{};
+    for (final product in _products) {
+      counts.update(
+        product.categoryId,
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    // Фото категории по умолчанию — фото последнего добавленного товара категории.
+    final latestImageByCategory = <String, String>{};
+    final latestDateByCategory = <String, String>{};
+    for (final item in productsRaw) {
+      final map = item as Map<String, dynamic>;
+      final categoryId = map['category_id']?.toString();
+      final images = (map['images'] as List<dynamic>?) ?? const [];
+      if (categoryId == null || images.isEmpty) continue;
+      final url = images.first.toString();
+      if (url.isEmpty) continue;
+      final createdAt = map['created_at']?.toString() ?? '';
+      final current = latestDateByCategory[categoryId];
+      if (current == null || createdAt.compareTo(current) > 0) {
+        latestDateByCategory[categoryId] = createdAt;
+        latestImageByCategory[categoryId] = _resolveAdminUrl(url);
+      }
+    }
+
+    _categories = _categories
+        .map(
+          (category) => Category(
+            id: category.id,
+            title: category.title,
+            productCount: counts[category.id] ?? 0,
+            imageUrl: category.imageUrl.isNotEmpty
+                ? category.imageUrl
+                : latestImageByCategory[category.id] ?? '',
+          ),
+        )
+        .toList();
+
+    _banners = bannersRaw.map((item) {
+      final map = item as Map<String, dynamic>;
+      return BannerItem(
+        id: '${map['id']}',
+        title: _pickLocalized(map['title_ru'], map['title_uz'], lang),
+        imageUrl: _resolveAdminUrl(map['image_url'] as String?),
+        bannerType: (map['banner_type'] as String?) ?? 'image',
+        useTargetImage:
+            map['use_target_image'] == 1 || map['use_target_image'] == true,
+        targetProductId: map['target_product_id']?.toString(),
+        targetCategoryId: map['target_category_id']?.toString(),
+        targetProductIds: (map['target_product_ids']?.toString() ?? '')
+            .split(',')
+            .map((id) => id.trim())
+            .where((id) => id.isNotEmpty)
+            .toList(),
+        linkUrl: map['link_url'] as String?,
+      );
+    }).toList();
+    _availableProducts = {for (final p in _products) p.id: p};
+  }
+
+  Product _readProduct(Map<String, dynamic> map, String lang) {
+    final description = _pickLocalized(
+      map['description_text_ru'],
+      map['description_text_uz'],
+      lang,
+    );
+    final images = ((map['images'] as List<dynamic>?) ?? const [])
+        .map((image) => image.toString())
+        .where((url) => url.isNotEmpty)
+        .map(_resolveAdminUrl)
+        .toList();
+    return Product(
+      // iiko imports no physical stock (writes 0 on every new item).
+      stock: map['synced_from_iiko'] == 1 && map['stock'] == 0
+          ? null
+          : (map['stock'] as num?)?.toInt(),
+      searchText: [
+        map['title_uz'],
+        map['title_ru'],
+        map['sku'],
+      ].whereType<String>().join(' '),
+      id: '${map['id']}',
+      categoryId: map['category_id'] == null ? '' : '${map['category_id']}',
+      title: _pickLocalized(map['title_ru'], map['title_uz'], lang),
+      description: description,
+      priceUzs: _parseNum(map['price']).round(),
+      rating: _parseNum(map['rating']).toDouble(),
+      imageUrls: images,
+      ingredients: _parseIngredients(
+        _pickLocalized(map['ingredients_ru'], map['ingredients_uz'], lang),
+      ),
+      badge:
+          _pickLocalized(map['badge_ru'], map['badge_uz'], lang).trim().isEmpty
+          ? null
+          : _pickLocalized(map['badge_ru'], map['badge_uz'], lang),
+      portions: ((map['portionOptions'] as List<dynamic>?) ?? const []).map((
+        raw,
+      ) {
+        final portion = raw as Map<String, dynamic>;
+        return ProductPortion(
+          id: '${portion['id']}',
+          title: _pickLocalized(portion['label_ru'], portion['label_uz'], lang),
+          priceUzs: _parseNum(portion['price']).round(),
+        );
+      }).toList(),
+      modifierGroups: ((map['modifierGroups'] as List<dynamic>?) ?? const [])
+          .map((raw) {
+            final group = raw as Map<String, dynamic>;
+            return ModifierGroup(
+              id: '${group['id']}',
+              title: _pickLocalized(group['name_ru'], group['name_uz'], lang),
+              minQty: _parseNum(group['min_qty']).round(),
+              // Товар с ценой 0: обязательная группа — это варианты товара,
+              // выбрать можно только один.
+              // Правила, заданные в админке вручную (например, пицца 50/50), не трогаем.
+              maxQty:
+                  group['manual_rules'] != true &&
+                      _parseNum(map['price']).round() == 0 &&
+                      _parseNum(group['min_qty']).round() >= 1
+                  ? 1
+                  : _parseNum(group['max_qty'] ?? 1).round(),
+              freeQty: _parseNum(group['free_qty']).round(),
+              isHidden: group['is_hidden'] == true,
+              options: ((group['options'] as List<dynamic>?) ?? const []).map((
+                rawOption,
+              ) {
+                final option = rawOption as Map<String, dynamic>;
+                return ModifierOption(
+                  id: '${option['id']}',
+                  title: _pickLocalized(
+                    option['name_ru'],
+                    option['name_uz'],
+                    lang,
+                  ),
+                  priceUzs: _parseNum(option['price']).round(),
+                  maxQty: _parseNum(option['max_qty'] ?? 1).round(),
+                  defaultQty: _parseNum(option['default_qty']).round(),
+                  portionPrices: _parsePriceMap(option['portion_prices']),
+                  autoTriggers:
+                      ((option['auto_triggers'] as List<dynamic>?) ?? const [])
+                          .map((item) => '$item')
+                          .toList(),
+                );
+              }).toList(),
+            );
+          })
+          .where((group) => group.options.isNotEmpty)
+          .toList(),
+    );
+  }
+
+  // Orders carry a Russian snapshot. Translate only an exact match, including
+  // selected options. A renamed, hidden or removed item keeps its old title.
+  String orderItemTitle(CustomerOrderItem item) {
+    if (locale.languageCode != 'uz' || item.requiresSelection) {
+      return item.title;
+    }
+    final row = _productRows[item.productId];
+    final current = _availableProducts[item.productId];
+    if (row == null || current == null || !item.selection.isValidFor(current)) {
+      return item.title;
+    }
+    String title(Product product) {
+      final options = item.selection.describe(product);
+      return options.isEmpty ? product.title : '${product.title} ($options)';
+    }
+
+    return item.title == title(_readProduct(row, 'ru'))
+        ? title(current)
+        : item.title;
   }
 
   String _pickLocalized(dynamic ru, dynamic uz, String lang) {

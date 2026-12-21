@@ -563,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneOrEmail.
   ///
   /// In ru, this message translates to:
-  /// **'Телефон или Email'**
+  /// **'Телефон или электронная почта'**
   String get phoneOrEmail;
 
   /// No description provided for @password.
@@ -817,6 +817,510 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'{count, plural, one{{count} позиция} few{{count} позиции} many{{count} позиций} other{{count} позиции}}'**
   String categoryProductCount(int count);
+
+  /// No description provided for @familyCombo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Семейный\nкомбо'**
+  String get familyCombo;
+
+  /// No description provided for @confirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить'**
+  String get confirm;
+
+  /// No description provided for @fullPhoneRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите номер телефона полностью'**
+  String get fullPhoneRequired;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите пароль'**
+  String get passwordRequired;
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось выполнить вход'**
+  String get loginFailed;
+
+  /// No description provided for @registrationFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось создать аккаунт'**
+  String get registrationFailed;
+
+  /// No description provided for @registrationConfirmFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось подтвердить регистрацию'**
+  String get registrationConfirmFailed;
+
+  /// No description provided for @otpMissing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось запросить код из СМС. Повторите регистрацию.'**
+  String get otpMissing;
+
+  /// No description provided for @signInFirst.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сначала войдите в аккаунт'**
+  String get signInFirst;
+
+  /// No description provided for @profileSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить профиль'**
+  String get profileSaveFailed;
+
+  /// No description provided for @accountDeleteFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось удалить аккаунт'**
+  String get accountDeleteFailed;
+
+  /// No description provided for @addressSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить адрес'**
+  String get addressSaveFailed;
+
+  /// No description provided for @addressUpdateFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось обновить адрес'**
+  String get addressUpdateFailed;
+
+  /// No description provided for @addressDeleteFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось удалить адрес'**
+  String get addressDeleteFailed;
+
+  /// No description provided for @addressNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Адрес не найден'**
+  String get addressNotFound;
+
+  /// No description provided for @branch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Филиал'**
+  String get branch;
+
+  /// No description provided for @chooseBranch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите филиал'**
+  String get chooseBranch;
+
+  /// No description provided for @branchResolveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось определить филиал'**
+  String get branchResolveFailed;
+
+  /// No description provided for @branchesLoadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить филиалы'**
+  String get branchesLoadFailed;
+
+  /// No description provided for @retry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get retry;
+
+  /// No description provided for @delivery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доставка'**
+  String get delivery;
+
+  /// No description provided for @atRestaurant.
+  ///
+  /// In ru, this message translates to:
+  /// **'В ресторане'**
+  String get atRestaurant;
+
+  /// No description provided for @pickup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Самовывоз'**
+  String get pickup;
+
+  /// No description provided for @pickupHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заберу с собой'**
+  String get pickupHint;
+
+  /// No description provided for @dineIn.
+  ///
+  /// In ru, this message translates to:
+  /// **'На месте'**
+  String get dineIn;
+
+  /// No description provided for @dineInHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поем в ресторане'**
+  String get dineInHint;
+
+  /// No description provided for @branchClosed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыто'**
+  String get branchClosed;
+
+  /// No description provided for @branchOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыто'**
+  String get branchOpen;
+
+  /// No description provided for @openAllDay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыто круглосуточно'**
+  String get openAllDay;
+
+  /// No description provided for @checkOrderTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте сумму заказа'**
+  String get checkOrderTotal;
+
+  /// No description provided for @paymentStartFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось начать оплату'**
+  String get paymentStartFailed;
+
+  /// No description provided for @paymentConfirmFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось подтвердить оплату'**
+  String get paymentConfirmFailed;
+
+  /// No description provided for @paymentCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата отменена'**
+  String get paymentCancelled;
+
+  /// No description provided for @paymentConfirmCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение оплаты отменено'**
+  String get paymentConfirmCancelled;
+
+  /// No description provided for @paymentOpenFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заказ оформлен, но не удалось открыть оплату. Свяжитесь с филиалом «{branchName}».'**
+  String paymentOpenFailed(String branchName);
+
+  /// No description provided for @choosePayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите способ оплаты'**
+  String get choosePayment;
+
+  /// No description provided for @orderGoesToBranch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заказ будет отправлен в филиал «{branchName}»'**
+  String orderGoesToBranch(String branchName);
+
+  /// No description provided for @addProducts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте товары в заказ'**
+  String get addProducts;
+
+  /// No description provided for @orderFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось оформить заказ'**
+  String get orderFailed;
+
+  /// No description provided for @orderSendFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось отправить заказ'**
+  String get orderSendFailed;
+
+  /// No description provided for @stockShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'{product} — нет в наличии или недостаточно'**
+  String stockShort(String product);
+
+  /// No description provided for @selectAgain.
+  ///
+  /// In ru, this message translates to:
+  /// **'{product} — выберите заново в меню'**
+  String selectAgain(String product);
+
+  /// No description provided for @connectionFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка соединения с сервером'**
+  String get connectionFailed;
+
+  /// No description provided for @requestFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось выполнить запрос'**
+  String get requestFailed;
+
+  /// No description provided for @orderConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждён'**
+  String get orderConfirmed;
+
+  /// No description provided for @orderCooking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Готовится'**
+  String get orderCooking;
+
+  /// No description provided for @orderReady.
+  ///
+  /// In ru, this message translates to:
+  /// **'Готов'**
+  String get orderReady;
+
+  /// No description provided for @orderHandedOver.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдан'**
+  String get orderHandedOver;
+
+  /// No description provided for @orderCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменён'**
+  String get orderCancelled;
+
+  /// No description provided for @orderSent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправлен'**
+  String get orderSent;
+
+  /// No description provided for @orderCancelledNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заказ отменён'**
+  String get orderCancelledNotice;
+
+  /// No description provided for @orderAccepted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принят'**
+  String get orderAccepted;
+
+  /// No description provided for @selectGroup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите «{group}»'**
+  String selectGroup(String group);
+
+  /// No description provided for @addedToCart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавлено в корзину'**
+  String get addedToCart;
+
+  /// No description provided for @productUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар сейчас недоступен'**
+  String get productUnavailable;
+
+  /// No description provided for @sizeLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Размер'**
+  String get sizeLabel;
+
+  /// No description provided for @requiredOption.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обязательно'**
+  String get requiredOption;
+
+  /// No description provided for @optionalOption.
+  ///
+  /// In ru, this message translates to:
+  /// **'По желанию'**
+  String get optionalOption;
+
+  /// No description provided for @chooseCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите {count}'**
+  String chooseCount(int count);
+
+  /// No description provided for @chooseRange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите от {min} до {max}'**
+  String chooseRange(int min, int max);
+
+  /// No description provided for @upToCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'До {count}'**
+  String upToCount(int count);
+
+  /// No description provided for @incorrectCredentials.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неверный телефон или пароль'**
+  String get incorrectCredentials;
+
+  /// No description provided for @credentialsRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите телефон и пароль'**
+  String get credentialsRequired;
+
+  /// No description provided for @registrationRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите имя, телефон и пароль'**
+  String get registrationRequired;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите имя'**
+  String get nameRequired;
+
+  /// No description provided for @phoneLocked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Номер телефона нельзя изменить после регистрации'**
+  String get phoneLocked;
+
+  /// No description provided for @phoneUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Номер недоступен для регистрации'**
+  String get phoneUnavailable;
+
+  /// No description provided for @smsFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось отправить СМС'**
+  String get smsFailed;
+
+  /// No description provided for @smsExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код недействителен или истёк'**
+  String get smsExpired;
+
+  /// No description provided for @wrongCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неверный код'**
+  String get wrongCode;
+
+  /// No description provided for @registerAgain.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторите регистрацию'**
+  String get registerAgain;
+
+  /// No description provided for @requestLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Слишком много попыток. Попробуйте позже.'**
+  String get requestLimit;
+
+  /// No description provided for @serviceUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервис временно недоступен'**
+  String get serviceUnavailable;
+
+  /// No description provided for @addressRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите название и адрес'**
+  String get addressRequired;
+
+  /// No description provided for @mapAddressRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите адрес на карте'**
+  String get mapAddressRequired;
+
+  /// No description provided for @outsideDelivery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Адрес вне зоны доставки'**
+  String get outsideDelivery;
+
+  /// No description provided for @deliveryUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доставка сейчас недоступна'**
+  String get deliveryUnavailable;
+
+  /// No description provided for @allClosed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сейчас все филиалы закрыты'**
+  String get allClosed;
+
+  /// No description provided for @venueClosedHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сейчас заведение закрыто. Часы работы: {hours}'**
+  String venueClosedHours(String hours);
+
+  /// No description provided for @closedBranch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Филиал «{branchName}» сейчас закрыт'**
+  String closedBranch(String branchName);
+
+  /// No description provided for @checkHistory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте заказ в истории'**
+  String get checkHistory;
+
+  /// No description provided for @menuOptionsChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте выбранные размеры и добавки в корзине'**
+  String get menuOptionsChanged;
+
+  /// No description provided for @selectionLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Можно выбрать не больше {count}'**
+  String selectionLimit(int count);
+
+  /// No description provided for @invalidSession.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сеанс оплаты недействителен'**
+  String get invalidSession;
 }
 
 class _AppLocalizationsDelegate

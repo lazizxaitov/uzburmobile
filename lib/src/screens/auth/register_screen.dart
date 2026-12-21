@@ -68,7 +68,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              confirmed.error ?? 'Не удалось подтвердить регистрацию',
+              confirmed.error ??
+                  AppLocalizations.of(context)!.registrationConfirmFailed,
             ),
           ),
         );
@@ -82,7 +83,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _submitting = false);
     if (!result.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error ?? 'Не удалось создать аккаунт')),
+        SnackBar(
+          content: Text(
+            result.error ?? AppLocalizations.of(context)!.registrationFailed,
+          ),
+        ),
       );
       return;
     }
@@ -235,7 +240,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     }
                     Navigator.of(dialogContext).pop(otp);
                   },
-                  child: Text(_confirmText(context)),
+                  child: Text(l10n.confirm),
                 ),
               ],
             );
@@ -314,12 +319,6 @@ class _OtpDotsField extends StatelessWidget {
       ),
     );
   }
-}
-
-String _confirmText(BuildContext context) {
-  return Localizations.localeOf(context).languageCode == 'uz'
-      ? 'Tasdiqlash'
-      : 'Подтвердить';
 }
 
 class _Card extends StatelessWidget {

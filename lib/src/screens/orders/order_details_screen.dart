@@ -49,14 +49,8 @@ class OrderDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 _InfoTile(
                   icon: Icons.location_on_outlined,
-                  label: order.delivery
-                      ? l10n.deliveryAddresses
-                      : (Localizations.localeOf(context).languageCode == 'uz'
-                            ? 'Filial'
-                            : 'Филиал'),
-                  value: order.location(
-                    Localizations.localeOf(context).languageCode == 'uz',
-                  ),
+                  label: order.delivery ? l10n.deliveryAddresses : l10n.branch,
+                  value: order.location(l10n),
                 ),
               ],
             ),
@@ -80,7 +74,7 @@ class OrderDetailsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.title,
+                            state.orderItemTitle(item),
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),

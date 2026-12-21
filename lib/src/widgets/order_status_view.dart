@@ -1,9 +1,7 @@
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-
-String _tr(BuildContext context, String ru, String uz) =>
-    Localizations.localeOf(context).languageCode == 'uz' ? uz : ru;
 
 /// Описание статуса заказа: подпись, иконка, цвет и шаг на шкале.
 class OrderStatusInfo {
@@ -31,40 +29,39 @@ class OrderStatusInfo {
     String status, {
     bool delivery = true,
   }) {
+    final l10n = AppLocalizations.of(context)!;
     switch (status) {
       case 'accepted':
         return OrderStatusInfo(
-          label: _tr(context, 'Подтверждён', 'Tasdiqlandi'),
+          label: l10n.orderConfirmed,
           icon: Icons.verified_rounded,
           color: AppColors.primary,
           step: 0,
         );
       case 'cooking':
         return OrderStatusInfo(
-          label: _tr(context, 'Готовится', 'Tayyorlanmoqda'),
+          label: l10n.orderCooking,
           icon: Icons.soup_kitchen_rounded,
           color: _orange,
           step: 1,
         );
       case 'ready':
         return OrderStatusInfo(
-          label: _tr(context, 'Готов', 'Tayyor'),
+          label: l10n.orderReady,
           icon: Icons.takeout_dining_rounded,
           color: _orange,
           step: 2,
         );
       case 'on_way':
         return OrderStatusInfo(
-          label: _tr(context, 'В пути', "Yo'lda"),
+          label: l10n.orderStatusOnWay,
           icon: Icons.delivery_dining_rounded,
           color: _blue,
           step: 3,
         );
       case 'delivered':
         return OrderStatusInfo(
-          label: delivery
-              ? _tr(context, 'Доставлен', 'Yetkazildi')
-              : _tr(context, 'Выдан', 'Topshirildi'),
+          label: delivery ? l10n.orderStatusDelivered : l10n.orderHandedOver,
           icon: Icons.check_circle_rounded,
           color: _green,
           step: delivery ? 4 : 3,
@@ -72,7 +69,7 @@ class OrderStatusInfo {
       case 'cancelled':
       case 'canceled':
         return OrderStatusInfo(
-          label: _tr(context, 'Отменён', 'Bekor qilindi'),
+          label: l10n.orderCancelled,
           icon: Icons.cancel_rounded,
           color: _red,
           step: -1,
@@ -80,7 +77,7 @@ class OrderStatusInfo {
       case 'new':
       default:
         return OrderStatusInfo(
-          label: _tr(context, 'Отправлен', 'Yuborildi'),
+          label: l10n.orderSent,
           icon: Icons.receipt_long_rounded,
           color: AppColors.primary,
           step: 0,
@@ -149,6 +146,7 @@ class OrderStatusTracker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = OrderStatusInfo.of(context, status, delivery: delivery);
+    final l10n = AppLocalizations.of(context)!;
     if (info.step < 0) {
       return Container(
         padding: const EdgeInsets.all(12),
@@ -162,7 +160,7 @@ class OrderStatusTracker extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                _tr(context, 'Заказ отменён', 'Buyurtma bekor qilindi'),
+                l10n.orderCancelledNotice,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: info.color,
@@ -177,19 +175,14 @@ class OrderStatusTracker extends StatelessWidget {
     final steps = <(IconData, String)>[
       (
         Icons.receipt_long_rounded,
-        status == 'new'
-            ? _tr(context, 'Отправлен', 'Yuborildi')
-            : _tr(context, 'Принят', 'Qabul'),
+        status == 'new' ? l10n.orderSent : l10n.orderAccepted,
       ),
-      (Icons.soup_kitchen_rounded, _tr(context, 'Готовится', 'Tayyorlanmoqda')),
-      (Icons.takeout_dining_rounded, _tr(context, 'Готов', 'Tayyor')),
-      if (delivery)
-        (Icons.delivery_dining_rounded, _tr(context, 'В пути', "Yo'lda")),
+      (Icons.soup_kitchen_rounded, l10n.orderCooking),
+      (Icons.takeout_dining_rounded, l10n.orderReady),
+      if (delivery) (Icons.delivery_dining_rounded, l10n.orderStatusOnWay),
       (
         Icons.check_circle_rounded,
-        delivery
-            ? _tr(context, 'Доставлен', 'Yetkazildi')
-            : _tr(context, 'Выдан', 'Topshirildi'),
+        delivery ? l10n.orderStatusDelivered : l10n.orderHandedOver,
       ),
     ];
     final size = compact ? 30.0 : 38.0;
@@ -271,14 +264,15 @@ class _StepDot extends StatefulWidget {
 
 class _StepDotState extends State<_StepDot>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
+  late final AnimationController _pulse;
 
   @override
   void initState() {
     super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
     if (widget.current) _pulse.repeat();
   }
 

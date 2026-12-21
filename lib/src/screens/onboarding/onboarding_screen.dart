@@ -14,19 +14,14 @@ class OnboardingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
-    final title = _localized(
-      ru: state.splashTitleRu,
-      uz: state.splashTitleUz,
-      lang: lang,
-      fallback: l10n.onboardingTitle,
-    );
-    final subtitle = _localized(
-      ru: state.splashSubtitleRu,
-      uz: state.splashSubtitleUz,
-      lang: lang,
-      fallback: l10n.onboardingSubtitle,
-    );
+    final uz = l10n.localeName == 'uz';
+    final customTitle = (uz ? state.splashTitleUz : state.splashTitleRu).trim();
+    final customSubtitle =
+        (uz ? state.splashSubtitleUz : state.splashSubtitleRu).trim();
+    final title = customTitle.isEmpty ? l10n.onboardingTitle : customTitle;
+    final subtitle = customSubtitle.isEmpty
+        ? l10n.onboardingSubtitle
+        : customSubtitle;
     return Scaffold(
       backgroundColor: AppColors.bgWhite,
       body: Stack(
@@ -169,21 +164,5 @@ class OnboardingScreen extends StatelessWidget {
     Navigator.of(
       context,
     ).pushReplacement(AppPageRoute<void>(builder: (_) => const HomeScreen()));
-  }
-
-  String _localized({
-    required String ru,
-    required String uz,
-    required String lang,
-    required String fallback,
-  }) {
-    final ruText = ru.trim();
-    final uzText = uz.trim();
-    if (lang == 'uz') {
-      return uzText.isNotEmpty
-          ? uzText
-          : (ruText.isNotEmpty ? ruText : fallback);
-    }
-    return ruText.isNotEmpty ? ruText : (uzText.isNotEmpty ? uzText : fallback);
   }
 }

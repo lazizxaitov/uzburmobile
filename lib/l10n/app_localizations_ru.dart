@@ -245,7 +245,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get register => 'Регистрация';
 
   @override
-  String get phoneOrEmail => 'Телефон или Email';
+  String get phoneOrEmail => 'Телефон или электронная почта';
 
   @override
   String get password => 'Пароль';
@@ -383,4 +383,280 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get familyCombo => 'Семейный\nкомбо';
+
+  @override
+  String get confirm => 'Подтвердить';
+
+  @override
+  String get fullPhoneRequired => 'Введите номер телефона полностью';
+
+  @override
+  String get passwordRequired => 'Введите пароль';
+
+  @override
+  String get loginFailed => 'Не удалось выполнить вход';
+
+  @override
+  String get registrationFailed => 'Не удалось создать аккаунт';
+
+  @override
+  String get registrationConfirmFailed => 'Не удалось подтвердить регистрацию';
+
+  @override
+  String get otpMissing =>
+      'Не удалось запросить код из СМС. Повторите регистрацию.';
+
+  @override
+  String get signInFirst => 'Сначала войдите в аккаунт';
+
+  @override
+  String get profileSaveFailed => 'Не удалось сохранить профиль';
+
+  @override
+  String get accountDeleteFailed => 'Не удалось удалить аккаунт';
+
+  @override
+  String get addressSaveFailed => 'Не удалось сохранить адрес';
+
+  @override
+  String get addressUpdateFailed => 'Не удалось обновить адрес';
+
+  @override
+  String get addressDeleteFailed => 'Не удалось удалить адрес';
+
+  @override
+  String get addressNotFound => 'Адрес не найден';
+
+  @override
+  String get branch => 'Филиал';
+
+  @override
+  String get chooseBranch => 'Выберите филиал';
+
+  @override
+  String get branchResolveFailed => 'Не удалось определить филиал';
+
+  @override
+  String get branchesLoadFailed => 'Не удалось загрузить филиалы';
+
+  @override
+  String get retry => 'Повторить';
+
+  @override
+  String get delivery => 'Доставка';
+
+  @override
+  String get atRestaurant => 'В ресторане';
+
+  @override
+  String get pickup => 'Самовывоз';
+
+  @override
+  String get pickupHint => 'Заберу с собой';
+
+  @override
+  String get dineIn => 'На месте';
+
+  @override
+  String get dineInHint => 'Поем в ресторане';
+
+  @override
+  String get branchClosed => 'Закрыто';
+
+  @override
+  String get branchOpen => 'Открыто';
+
+  @override
+  String get openAllDay => 'Открыто круглосуточно';
+
+  @override
+  String get checkOrderTotal => 'Проверьте сумму заказа';
+
+  @override
+  String get paymentStartFailed => 'Не удалось начать оплату';
+
+  @override
+  String get paymentConfirmFailed => 'Не удалось подтвердить оплату';
+
+  @override
+  String get paymentCancelled => 'Оплата отменена';
+
+  @override
+  String get paymentConfirmCancelled => 'Подтверждение оплаты отменено';
+
+  @override
+  String paymentOpenFailed(String branchName) {
+    return 'Заказ оформлен, но не удалось открыть оплату. Свяжитесь с филиалом «$branchName».';
+  }
+
+  @override
+  String get choosePayment => 'Выберите способ оплаты';
+
+  @override
+  String orderGoesToBranch(String branchName) {
+    return 'Заказ будет отправлен в филиал «$branchName»';
+  }
+
+  @override
+  String get addProducts => 'Добавьте товары в заказ';
+
+  @override
+  String get orderFailed => 'Не удалось оформить заказ';
+
+  @override
+  String get orderSendFailed => 'Не удалось отправить заказ';
+
+  @override
+  String stockShort(String product) {
+    return '$product — нет в наличии или недостаточно';
+  }
+
+  @override
+  String selectAgain(String product) {
+    return '$product — выберите заново в меню';
+  }
+
+  @override
+  String get connectionFailed => 'Ошибка соединения с сервером';
+
+  @override
+  String get requestFailed => 'Не удалось выполнить запрос';
+
+  @override
+  String get orderConfirmed => 'Подтверждён';
+
+  @override
+  String get orderCooking => 'Готовится';
+
+  @override
+  String get orderReady => 'Готов';
+
+  @override
+  String get orderHandedOver => 'Выдан';
+
+  @override
+  String get orderCancelled => 'Отменён';
+
+  @override
+  String get orderSent => 'Отправлен';
+
+  @override
+  String get orderCancelledNotice => 'Заказ отменён';
+
+  @override
+  String get orderAccepted => 'Принят';
+
+  @override
+  String selectGroup(String group) {
+    return 'Выберите «$group»';
+  }
+
+  @override
+  String get addedToCart => 'Добавлено в корзину';
+
+  @override
+  String get productUnavailable => 'Товар сейчас недоступен';
+
+  @override
+  String get sizeLabel => 'Размер';
+
+  @override
+  String get requiredOption => 'Обязательно';
+
+  @override
+  String get optionalOption => 'По желанию';
+
+  @override
+  String chooseCount(int count) {
+    return 'Выберите $count';
+  }
+
+  @override
+  String chooseRange(int min, int max) {
+    return 'Выберите от $min до $max';
+  }
+
+  @override
+  String upToCount(int count) {
+    return 'До $count';
+  }
+
+  @override
+  String get incorrectCredentials => 'Неверный телефон или пароль';
+
+  @override
+  String get credentialsRequired => 'Укажите телефон и пароль';
+
+  @override
+  String get registrationRequired => 'Укажите имя, телефон и пароль';
+
+  @override
+  String get nameRequired => 'Укажите имя';
+
+  @override
+  String get phoneLocked => 'Номер телефона нельзя изменить после регистрации';
+
+  @override
+  String get phoneUnavailable => 'Номер недоступен для регистрации';
+
+  @override
+  String get smsFailed => 'Не удалось отправить СМС';
+
+  @override
+  String get smsExpired => 'Код недействителен или истёк';
+
+  @override
+  String get wrongCode => 'Неверный код';
+
+  @override
+  String get registerAgain => 'Повторите регистрацию';
+
+  @override
+  String get requestLimit => 'Слишком много попыток. Попробуйте позже.';
+
+  @override
+  String get serviceUnavailable => 'Сервис временно недоступен';
+
+  @override
+  String get addressRequired => 'Укажите название и адрес';
+
+  @override
+  String get mapAddressRequired => 'Выберите адрес на карте';
+
+  @override
+  String get outsideDelivery => 'Адрес вне зоны доставки';
+
+  @override
+  String get deliveryUnavailable => 'Доставка сейчас недоступна';
+
+  @override
+  String get allClosed => 'Сейчас все филиалы закрыты';
+
+  @override
+  String venueClosedHours(String hours) {
+    return 'Сейчас заведение закрыто. Часы работы: $hours';
+  }
+
+  @override
+  String closedBranch(String branchName) {
+    return 'Филиал «$branchName» сейчас закрыт';
+  }
+
+  @override
+  String get checkHistory => 'Проверьте заказ в истории';
+
+  @override
+  String get menuOptionsChanged =>
+      'Проверьте выбранные размеры и добавки в корзине';
+
+  @override
+  String selectionLimit(int count) {
+    return 'Можно выбрать не больше $count';
+  }
+
+  @override
+  String get invalidSession => 'Сеанс оплаты недействителен';
 }

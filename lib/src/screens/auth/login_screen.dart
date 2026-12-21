@@ -21,22 +21,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _submitting = false;
-  String? _phoneError, _passwordError;
+  bool _phoneError = false, _passwordError = false;
 
   Future<void> _submit(AppState state) async {
     if (_submitting) return;
-    final uz = Localizations.localeOf(context).languageCode == 'uz';
     setState(() {
-      _phoneError = AppState.validPhone(_loginController.text)
-          ? null
-          : (uz
-                ? 'Telefon raqamini to‘liq kiriting'
-                : 'Введите номер телефона полностью');
-      _passwordError = _passwordController.text.trim().isNotEmpty
-          ? null
-          : (uz ? 'Parolni kiriting' : 'Введите пароль');
+      _phoneError = !AppState.validPhone(_loginController.text);
+      _passwordError = _passwordController.text.trim().isEmpty;
     });
-    if (_phoneError != null || _passwordError != null) return;
+    if (_phoneError || _passwordError) return;
     setState(() => _submitting = true);
     final result = await state.loginCustomer(
       phone: _loginController.text,
@@ -46,7 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _submitting = false);
     if (!result.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error ?? 'Не удалось выполнить вход')),
+        SnackBar(
+          content: Text(
+            result.error ?? AppLocalizations.of(context)!.loginFailed,
+          ),
+        ),
       );
       return;
     }
@@ -103,11 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   TextField(
                     controller: _loginController,
-                    onChanged: (_) => setState(() => _phoneError = null),
+                    onChanged: (_) => setState(() => _phoneError = false),
                     keyboardType: TextInputType.phone,
                     inputFormatters: [UzbekPhoneInputFormatter()],
                     decoration: InputDecoration(
-                      errorText: _phoneError,
+                      errorText: _phoneError ? l10n.fullPhoneRequired : null,
                       hintText: l10n.phone,
                       prefixIcon: const Icon(Icons.phone_outlined),
                     ),
@@ -115,10 +112,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _passwordController,
-                    onChanged: (_) => setState(() => _passwordError = null),
+                    onChanged: (_) => setState(() => _passwordError = false),
                     obscureText: _obscure,
                     decoration: InputDecoration(
-                      errorText: _passwordError,
+                      errorText: _passwordError ? l10n.passwordRequired : null,
                       hintText: l10n.password,
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(

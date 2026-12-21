@@ -217,7 +217,7 @@ void main() {
     s.addToCart(s.products.first);
     await http.runWithClient(() async {
       for (final o in s.orders) {
-        expect((await s.repeatOrder(o, language: 'uz')).ok, isFalse);
+        expect((await s.repeatOrder(o)).ok, isFalse);
         expect(s.cartItemsCount, 1);
       }
     }, () => MockClient((r) async => ok(catalog)));

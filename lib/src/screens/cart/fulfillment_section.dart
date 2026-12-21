@@ -1,3 +1,4 @@
+import '../../../l10n/app_localizations.dart';
 import '../../config/app_config.dart';
 import 'dart:ui' as ui;
 
@@ -8,9 +9,6 @@ import 'package:yandex_mapkit/yandex_mapkit.dart';
 
 import '../../models/branch.dart';
 import '../../theme/app_colors.dart';
-
-String _tr(BuildContext context, String ru, String uz) =>
-    Localizations.localeOf(context).languageCode == 'uz' ? uz : ru;
 
 /// Вкладки вверху корзины: «Доставка» / «В ресторане».
 class OrderTypeTabs extends StatelessWidget {
@@ -25,6 +23,7 @@ class OrderTypeTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       height: 50,
       padding: const EdgeInsets.all(4),
@@ -64,13 +63,13 @@ class OrderTypeTabs extends StatelessWidget {
                 children: [
                   _Tab(
                     icon: Icons.delivery_dining_rounded,
-                    label: _tr(context, 'Доставка', 'Yetkazib berish'),
+                    label: l10n.delivery,
                     selected: !inRestaurant,
                     onTap: () => onChanged(false),
                   ),
                   _Tab(
                     icon: Icons.storefront_rounded,
-                    label: _tr(context, 'В ресторане', 'Restoranda'),
+                    label: l10n.atRestaurant,
                     selected: inRestaurant,
                     onTap: () => onChanged(true),
                   ),
@@ -296,6 +295,7 @@ class _BranchPickerState extends State<BranchPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     if (widget.branches.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(20),
@@ -307,16 +307,10 @@ class _BranchPickerState extends State<BranchPicker> {
             ? const Center(child: CircularProgressIndicator.adaptive())
             : Column(
                 children: [
-                  Text(
-                    _tr(
-                      context,
-                      'Не удалось загрузить филиалы',
-                      'Filiallarni yuklab bo‘lmadi',
-                    ),
-                  ),
+                  Text(l10n.branchesLoadFailed),
                   TextButton(
                     onPressed: widget.onRetry,
-                    child: Text(_tr(context, 'Повторить', 'Qayta urinish')),
+                    child: Text(l10n.retry),
                   ),
                 ],
               ),
@@ -326,25 +320,26 @@ class _BranchPickerState extends State<BranchPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!AppConfig.local) ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: SizedBox(
-            height: 210,
-            child: YandexMap(
-              mapObjects: _mapObjects(),
-              // Карта внутри прокручиваемого списка — забираем жесты себе.
-              gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
-                Factory<OneSequenceGestureRecognizer>(
-                  () => EagerGestureRecognizer(),
-                ),
-              },
-              onMapCreated: (controller) {
-                _controller = controller;
-                _focusCamera();
-              },
+        if (!AppConfig.local)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: SizedBox(
+              height: 210,
+              child: YandexMap(
+                mapObjects: _mapObjects(),
+                // Карта внутри прокручиваемого списка — забираем жесты себе.
+                gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                  Factory<OneSequenceGestureRecognizer>(
+                    () => EagerGestureRecognizer(),
+                  ),
+                },
+                onMapCreated: (controller) {
+                  _controller = controller;
+                  _focusCamera();
+                },
+              ),
             ),
           ),
-        ),
         const SizedBox(height: 12),
         for (final branch in widget.branches)
           Padding(
@@ -447,6 +442,7 @@ class DineModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     Widget option(OrderType type, IconData icon, String label, String hint) {
       final selected = value == type;
       return Expanded(
@@ -502,15 +498,15 @@ class DineModeToggle extends StatelessWidget {
         option(
           OrderType.pickup,
           Icons.shopping_bag_outlined,
-          _tr(context, 'Самовывоз', 'Olib ketish'),
-          _tr(context, 'Заберу с собой', 'O‘zim olib ketaman'),
+          l10n.pickup,
+          l10n.pickupHint,
         ),
         const SizedBox(width: 10),
         option(
           OrderType.dineIn,
           Icons.restaurant_rounded,
-          _tr(context, 'На месте', 'Joyida'),
-          _tr(context, 'Поем в ресторане', 'Restoranda yeyman'),
+          l10n.dineIn,
+          l10n.dineInHint,
         ),
       ],
     );
@@ -525,6 +521,7 @@ class _HoursLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final color = branch.isOpen
         ? const Color(0xFF2E9D5B)
         : const Color(0xFFD64545);
@@ -532,12 +529,10 @@ class _HoursLine extends StatelessWidget {
     final String text;
     if (!branch.isOpen) {
       text = hours.isEmpty
-          ? _tr(context, 'Закрыто', 'Yopiq')
-          : '${_tr(context, 'Закрыто', 'Yopiq')} · $hours';
+          ? l10n.branchClosed
+          : '${l10n.branchClosed} · $hours';
     } else {
-      text = hours.isEmpty
-          ? _tr(context, 'Открыто круглосуточно', 'Kun-u tun ochiq')
-          : '${_tr(context, 'Открыто', 'Ochiq')} · $hours';
+      text = hours.isEmpty ? l10n.openAllDay : '${l10n.branchOpen} · $hours';
     }
     return Row(
       children: [

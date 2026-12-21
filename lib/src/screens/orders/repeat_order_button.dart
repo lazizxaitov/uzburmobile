@@ -18,10 +18,7 @@ class _RepeatOrderButtonState extends State<RepeatOrderButton> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final result = await AppStateScope.of(context).repeatOrder(
-        widget.order,
-        language: Localizations.localeOf(context).languageCode,
-      );
+      final result = await AppStateScope.of(context).repeatOrder(widget.order);
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       if (result.ok) {
         await Navigator.of(context).pushNamed(AppRoutes.cart);

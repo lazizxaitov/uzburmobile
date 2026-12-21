@@ -96,17 +96,15 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   void _addToCart(AppState state) {
-    final p = widget.product;
+    final l10n = AppLocalizations.of(context)!;
+    final p = state.productById(widget.product.id);
+    if (p == null) return;
     for (final group in p.modifierGroups) {
       if (group.isHidden) continue;
       if (_groupQty(group) < group.minQty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${_tr(context, 'Выберите', 'Tanlang')}: ${group.title}',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.selectGroup(group.title))));
         return;
       }
     }
@@ -116,9 +114,7 @@ class _ProductScreenState extends State<ProductScreen> {
       ..showSnackBar(
         SnackBar(
           duration: const Duration(seconds: 2),
-          content: Text(
-            _tr(context, 'Добавлено в корзину', "Savatga qo'shildi"),
-          ),
+          content: Text(l10n.addedToCart),
         ),
       );
   }
@@ -133,19 +129,11 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
-    final p = widget.product;
-    if (!state.hasProduct(p.id)) {
+    final p = state.productById(widget.product.id);
+    if (p == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(
-          child: Text(
-            _tr(
-              context,
-              'Товар сейчас недоступен',
-              'Mahsulot hozir mavjud emas',
-            ),
-          ),
-        ),
+        body: Center(child: Text(l10n.productUnavailable)),
       );
     }
     final images = p.imageUrls.isEmpty ? const <String>[] : p.imageUrls;
@@ -282,8 +270,8 @@ class _ProductScreenState extends State<ProductScreen> {
                       children: [
                         if (p.portions.length > 1) ...[
                           _SectionTitle(
-                            title: _tr(context, 'Размер', "O'lcham"),
-                            hint: _tr(context, 'Обязательно', 'Majburiy'),
+                            title: l10n.sizeLabel,
+                            hint: l10n.requiredOption,
                           ),
                           const SizedBox(height: 10),
                           Wrap(
@@ -645,28 +633,17 @@ class _Recommendations extends StatelessWidget {
   }
 }
 
-String _tr(BuildContext context, String ru, String uz) =>
-    Localizations.localeOf(context).languageCode == 'uz' ? uz : ru;
-
 String _groupHint(BuildContext context, ModifierGroup group) {
+  final l10n = AppLocalizations.of(context)!;
   if (group.isRequired) {
     if (group.minQty == group.maxQty) {
       return group.minQty == 1
-          ? _tr(context, 'Обязательно', 'Majburiy')
-          : _tr(
-              context,
-              'Выберите ${group.minQty}',
-              '${group.minQty} ta tanlang',
-            );
+          ? l10n.requiredOption
+          : l10n.chooseCount(group.minQty);
     }
-    return _tr(
-      context,
-      'Выберите от ${group.minQty} до ${group.maxQty}',
-      '${group.minQty} dan ${group.maxQty} gacha tanlang',
-    );
+    return l10n.chooseRange(group.minQty, group.maxQty);
   }
-  if (group.maxQty == 1) return _tr(context, 'По желанию', 'Ixtiyoriy');
-  return _tr(context, 'До ${group.maxQty}', '${group.maxQty} tagacha');
+  return group.maxQty == 1 ? l10n.optionalOption : l10n.upToCount(group.maxQty);
 }
 
 class _SectionTitle extends StatelessWidget {

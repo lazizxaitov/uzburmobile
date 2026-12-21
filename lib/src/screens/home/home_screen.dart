@@ -270,7 +270,7 @@ class _BannerCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final compact = AppLayout.isCompact(context);
     final bannerImage = _resolveBannerImage();
-    final bannerTitle = banner?.title ?? 'Семейный\nкомбо';
+    final bannerTitle = banner?.title ?? l10n.familyCombo;
     final isPlainImageBanner = banner != null && banner.bannerType == 'image';
 
     return InkWell(

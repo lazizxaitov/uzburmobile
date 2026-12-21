@@ -39,7 +39,11 @@ class ProfileScreen extends StatelessWidget {
     final result = await state.deleteAccount();
     if (!context.mounted || result.ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(result.error ?? 'Не удалось выйти из аккаунта')),
+      SnackBar(
+        content: Text(
+          result.error ?? AppLocalizations.of(context)!.accountDeleteFailed,
+        ),
+      ),
     );
   }
 

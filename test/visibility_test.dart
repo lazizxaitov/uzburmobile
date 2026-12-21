@@ -63,7 +63,7 @@ void main() {
       expect(state.isFavorite(old.id), isFalse);
       expect(state.orders.single.items.last.title, 'Nabor');
       final result = await http.runWithClient(
-        () => state.repeatOrder(state.orders.single, language: 'uz'),
+        () => state.repeatOrder(state.orders.single),
         () => MockClient((r) async {
           expect(r.method, 'GET');
           return ok(hidden);
