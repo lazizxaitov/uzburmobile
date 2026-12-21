@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/money.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/order_status_view.dart';
+import 'repeat_order_button.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -115,19 +116,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       ?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                               ),
-                              OrderStatusChip(status: order.status),
+                              OrderStatusChip(
+                                delivery: order.delivery,
+                                status: order.status,
+                              ),
                             ],
                           ),
                           if (OrderStatusInfo.isActive(order.status)) ...[
                             const SizedBox(height: 14),
                             OrderStatusTracker(
+                              delivery: order.delivery,
                               status: order.status,
                               compact: true,
                             ),
                           ],
                           const SizedBox(height: 8),
                           Text(
-                            '${order.createdAt.day}.${order.createdAt.month}.${order.createdAt.year} • ${order.addressTitle}',
+                            '${order.dateLabel} • ${order.location(Localizations.localeOf(context).languageCode == 'uz')}',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: AppColors.textMain.withValues(
@@ -179,15 +184,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       ),
                                 ),
                               ),
-                              TextButton(
-                                onPressed: () {
-                                  state.repeatOrder(order, state.products);
-                                  Navigator.of(
-                                    context,
-                                  ).pushNamed(AppRoutes.cart);
-                                },
-                                child: Text(l10n.repeatOrder),
-                              ),
+                              RepeatOrderButton(order),
                             ],
                           ),
                         ],

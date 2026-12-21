@@ -1,3 +1,4 @@
+import '../../config/app_config.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -325,7 +326,7 @@ class _BranchPickerState extends State<BranchPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
+        if (!AppConfig.local) ClipRRect(
           borderRadius: BorderRadius.circular(22),
           child: SizedBox(
             height: 210,

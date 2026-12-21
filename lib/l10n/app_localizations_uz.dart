@@ -306,7 +306,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get orderItems => 'Buyurtma tarkibi';
 
   @override
-  String get repeatOrder => 'Buyurtmani qaytarish';
+  String get repeatOrder => 'Takrorlash';
 
   @override
   String get noOrdersYet => 'Sizda hali buyurtmalar yo‘q';

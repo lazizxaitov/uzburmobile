@@ -16,7 +16,14 @@ final class Money {
     }
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
-    final currency = state.currency.trim().isNotEmpty
+    final currency =
+        !{
+          '',
+          'uzs',
+          'сум',
+          'so‘m',
+          "so'm",
+        }.contains(state.currency.trim().toLowerCase())
         ? state.currency.trim()
         : l10n.currencyUzs;
     return '${buf.toString()} $currency';

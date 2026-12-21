@@ -5,6 +5,7 @@ import '../../routing/app_router.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/layout.dart';
+import '../../utils/money.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/remote_image.dart';
 import '../../../l10n/app_localizations.dart';
@@ -25,6 +26,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final state = AppStateScope.of(context);
     final allCategories = state.categories;
     final query = _query.trim().toLowerCase();
+    final matches = state.products.where((product) => product.matches(query));
     final categories = query.isEmpty
         ? allCategories
         : allCategories.where((category) {
@@ -83,6 +85,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                   const SizedBox(height: 14),
                   TextField(
+                    onTap: () => state.loadRemoteCatalog(forceRefresh: true),
                     onChanged: (value) => setState(() => _query = value),
                     decoration: InputDecoration(
                       hintText: l10n.searchDishPlaceholder,
@@ -113,6 +116,18 @@ class _MenuScreenState extends State<MenuScreen> {
                     160,
                   ),
                   children: [
+                    if (query.isNotEmpty)
+                      for (final product in matches)
+                        ListTile(
+                          title: Text(product.title),
+                          subtitle: Text(
+                            Money.uzs(context, product.displayPriceUzs),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(
+                            context,
+                          ).pushNamed(AppRoutes.product, arguments: product),
+                        ),
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -244,17 +259,21 @@ class _CategoryCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: SizedBox(
-                width: 116,
-                height: 104,
-                child: RemoteImage(url: imageUrl, fit: BoxFit.cover),
+            Flexible(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(
+                  width: 116,
+                  height: 104,
+                  child: RemoteImage(url: imageUrl, fit: BoxFit.cover),
+                ),
               ),
             ),
             const SizedBox(height: 10),
             Text(
               title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: Theme.of(
                 context,
@@ -263,6 +282,8 @@ class _CategoryCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppColors.textMain.withValues(alpha: 0.5),

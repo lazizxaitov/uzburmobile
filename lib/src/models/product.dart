@@ -9,6 +9,8 @@ class Product {
     required this.imageUrls,
     this.ingredients = const <String>[],
     this.badge,
+    this.stock,
+    this.searchText = '',
     this.portions = const <ProductPortion>[],
     this.modifierGroups = const <ModifierGroup>[],
   });
@@ -22,6 +24,20 @@ class Product {
   final List<String> imageUrls;
   final List<String> ingredients;
   final String? badge;
+  final int? stock;
+  final String searchText;
+
+  bool matches(String query) {
+    String normalize(String value) => value
+        .toLowerCase()
+        .replaceAll(RegExp("[‘’'`ʻʼ]"), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final text = normalize(
+      [id, title, description, ...ingredients, searchText].join(' '),
+    );
+    return normalize(query).split(' ').every(text.contains);
+  }
 
   /// Размеры (порции). Если пусто — у товара одна цена [priceUzs].
   final List<ProductPortion> portions;

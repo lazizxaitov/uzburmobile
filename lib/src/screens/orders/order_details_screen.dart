@@ -6,6 +6,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/money.dart';
 import '../../widgets/order_status_view.dart';
+import 'repeat_order_button.dart';
 
 class OrderDetailsScreen extends StatelessWidget {
   const OrderDetailsScreen({super.key, required this.order});
@@ -29,24 +30,33 @@ class OrderDetailsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         children: [
           _HeroSection(
-            orderNumber: _prettyOrderNumber(order.id),
+            orderNumber: order.id,
+            delivery: order.delivery,
             status: order.status,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OrderStatusTracker(status: order.status),
+                OrderStatusTracker(
+                  delivery: order.delivery,
+                  status: order.status,
+                ),
                 const SizedBox(height: 18),
                 _InfoTile(
                   icon: Icons.calendar_today_rounded,
                   label: l10n.orderDate,
-                  value:
-                      '${order.createdAt.day}.${order.createdAt.month}.${order.createdAt.year}',
+                  value: order.dateLabel,
                 ),
                 const SizedBox(height: 12),
                 _InfoTile(
                   icon: Icons.location_on_outlined,
-                  label: l10n.deliveryAddresses,
-                  value: order.addressTitle,
+                  label: order.delivery
+                      ? l10n.deliveryAddresses
+                      : (Localizations.localeOf(context).languageCode == 'uz'
+                            ? 'Filial'
+                            : 'Филиал'),
+                  value: order.location(
+                    Localizations.localeOf(context).languageCode == 'uz',
+                  ),
                 ),
               ],
             ),
@@ -101,13 +111,19 @@ class OrderDetailsScreen extends StatelessWidget {
           _Section(
             child: Column(
               children: [
-                _MetaRow(label: l10n.bonuses, value: '+${order.bonusEarned}'),
-                const SizedBox(height: 10),
+                if (state.earnedFor(order.id) > 0) ...[
+                  _MetaRow(
+                    label: l10n.bonuses,
+                    value: '+${state.earnedFor(order.id)}',
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 _MetaRow(
                   label: l10n.total,
                   value: Money.uzs(context, order.totalUzs),
                   emphasize: true,
                 ),
+                RepeatOrderButton(order),
               ],
             ),
           ),
@@ -115,27 +131,17 @@ class OrderDetailsScreen extends StatelessWidget {
       ),
     );
   }
-
-  String _prettyOrderNumber(String value) {
-    final digits = value.replaceAll(RegExp(r'\D'), '');
-    if (digits.isNotEmpty) {
-      final tail = digits.length > 6
-          ? digits.substring(digits.length - 6)
-          : digits;
-      final clean = int.tryParse(tail)?.toString() ?? tail;
-      return 'Заказ №$clean';
-    }
-    return 'Заказ';
-  }
 }
 
 class _HeroSection extends StatelessWidget {
   const _HeroSection({
+    required this.delivery,
     required this.orderNumber,
     required this.status,
     required this.child,
   });
 
+  final bool delivery;
   final String orderNumber;
   final String status;
   final Widget child;
@@ -161,7 +167,7 @@ class _HeroSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              OrderStatusChip(status: status),
+              OrderStatusChip(delivery: delivery, status: status),
             ],
           ),
           const SizedBox(height: 18),

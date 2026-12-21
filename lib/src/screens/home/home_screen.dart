@@ -32,18 +32,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final normalizedQuery = _query.trim().toLowerCase();
     final filteredProducts = normalizedQuery.isEmpty
         ? state.products
-        : state.products.where((product) {
-            final text =
-                '${product.title} ${product.description} ${product.ingredients.join(' ')}'
-                    .toLowerCase();
-            return text.contains(normalizedQuery);
-          }).toList();
+        : state.products.where((p) => p.matches(normalizedQuery)).toList();
     final filteredCategories = normalizedQuery.isEmpty
         ? state.categories
         : state.categories
               .where(
                 (category) =>
-                    category.title.toLowerCase().contains(normalizedQuery),
+                    category.title.toLowerCase().contains(normalizedQuery) ||
+                    filteredProducts.any((p) => p.categoryId == category.id),
               )
               .toList();
     Category? selectedCategory;
@@ -222,6 +218,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           TextField(
+            onTap: () => state.loadRemoteCatalog(forceRefresh: true),
             onChanged: onSearchChanged,
             decoration: InputDecoration(
               hintText: l10n.searchMenuPlaceholder,

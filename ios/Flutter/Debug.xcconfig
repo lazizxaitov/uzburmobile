@@ -1,2 +1,10 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+
+// Flutter's generic simulator destination can request both slices even in Debug.
+// Build for the host CPU, including Apple Silicon hosts reporting arm64e.
+SIM_ARCH_arm64e = arm64
+SIM_ARCH_arm64 = arm64
+SIM_ARCH_x86_64 = x86_64
+ARCHS[sdk=iphonesimulator*] = $(SIM_ARCH_$(NATIVE_ARCH_ACTUAL))
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) UZBUR_LOCAL

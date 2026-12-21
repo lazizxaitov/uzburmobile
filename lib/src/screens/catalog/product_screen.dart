@@ -134,6 +134,20 @@ class _ProductScreenState extends State<ProductScreen> {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
     final p = widget.product;
+    if (!state.hasProduct(p.id)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Text(
+            _tr(
+              context,
+              'Товар сейчас недоступен',
+              'Mahsulot hozir mavjud emas',
+            ),
+          ),
+        ),
+      );
+    }
     final images = p.imageUrls.isEmpty ? const <String>[] : p.imageUrls;
     final horizontalPadding = AppLayout.horizontalPadding(context);
     final compact = AppLayout.isCompact(context);

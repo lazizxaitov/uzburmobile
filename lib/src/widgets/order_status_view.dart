@@ -26,7 +26,11 @@ class OrderStatusInfo {
   static const _blue = Color(0xFF2F7FD8);
   static const _orange = Color(0xFFE08A1E);
 
-  static OrderStatusInfo of(BuildContext context, String status) {
+  static OrderStatusInfo of(
+    BuildContext context,
+    String status, {
+    bool delivery = true,
+  }) {
     switch (status) {
       case 'accepted':
         return OrderStatusInfo(
@@ -58,11 +62,14 @@ class OrderStatusInfo {
         );
       case 'delivered':
         return OrderStatusInfo(
-          label: _tr(context, 'Доставлен', 'Yetkazildi'),
+          label: delivery
+              ? _tr(context, 'Доставлен', 'Yetkazildi')
+              : _tr(context, 'Выдан', 'Topshirildi'),
           icon: Icons.check_circle_rounded,
           color: _green,
-          step: 4,
+          step: delivery ? 4 : 3,
         );
+      case 'cancelled':
       case 'canceled':
         return OrderStatusInfo(
           label: _tr(context, 'Отменён', 'Bekor qilindi'),
@@ -73,7 +80,7 @@ class OrderStatusInfo {
       case 'new':
       default:
         return OrderStatusInfo(
-          label: _tr(context, 'Принят', 'Qabul qilindi'),
+          label: _tr(context, 'Отправлен', 'Yuborildi'),
           icon: Icons.receipt_long_rounded,
           color: AppColors.primary,
           step: 0,
@@ -82,18 +89,23 @@ class OrderStatusInfo {
   }
 
   static bool isActive(String status) =>
-      status != 'delivered' && status != 'canceled';
+      status != 'delivered' && status != 'canceled' && status != 'cancelled';
 }
 
 /// Плашка статуса с иконкой.
 class OrderStatusChip extends StatelessWidget {
-  const OrderStatusChip({super.key, required this.status});
+  const OrderStatusChip({
+    super.key,
+    this.delivery = true,
+    required this.status,
+  });
 
   final String status;
+  final bool delivery;
 
   @override
   Widget build(BuildContext context) {
-    final info = OrderStatusInfo.of(context, status);
+    final info = OrderStatusInfo.of(context, status, delivery: delivery);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
@@ -125,16 +137,18 @@ class OrderStatusChip extends StatelessWidget {
 class OrderStatusTracker extends StatelessWidget {
   const OrderStatusTracker({
     super.key,
+    this.delivery = true,
     required this.status,
     this.compact = false,
   });
 
   final String status;
+  final bool delivery;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final info = OrderStatusInfo.of(context, status);
+    final info = OrderStatusInfo.of(context, status, delivery: delivery);
     if (info.step < 0) {
       return Container(
         padding: const EdgeInsets.all(12),
@@ -161,11 +175,22 @@ class OrderStatusTracker extends StatelessWidget {
     }
 
     final steps = <(IconData, String)>[
-      (Icons.receipt_long_rounded, _tr(context, 'Принят', 'Qabul')),
+      (
+        Icons.receipt_long_rounded,
+        status == 'new'
+            ? _tr(context, 'Отправлен', 'Yuborildi')
+            : _tr(context, 'Принят', 'Qabul'),
+      ),
       (Icons.soup_kitchen_rounded, _tr(context, 'Готовится', 'Tayyorlanmoqda')),
       (Icons.takeout_dining_rounded, _tr(context, 'Готов', 'Tayyor')),
-      (Icons.delivery_dining_rounded, _tr(context, 'В пути', "Yo'lda")),
-      (Icons.check_circle_rounded, _tr(context, 'Доставлен', 'Yetkazildi')),
+      if (delivery)
+        (Icons.delivery_dining_rounded, _tr(context, 'В пути', "Yo'lda")),
+      (
+        Icons.check_circle_rounded,
+        delivery
+            ? _tr(context, 'Доставлен', 'Yetkazildi')
+            : _tr(context, 'Выдан', 'Topshirildi'),
+      ),
     ];
     final size = compact ? 30.0 : 38.0;
 
@@ -179,8 +204,8 @@ class OrderStatusTracker extends StatelessWidget {
                 _StepDot(
                   icon: steps[i].$1,
                   size: size,
-                  done: i < info.step || info.step == 4,
-                  current: i == info.step && info.step != 4,
+                  done: i < info.step || info.step == steps.length - 1,
+                  current: i == info.step && info.step != steps.length - 1,
                   color: info.color,
                 ),
                 if (!compact) ...[

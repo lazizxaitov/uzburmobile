@@ -11,7 +11,7 @@ class BonusesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
-    final orders = state.orders;
+    final transactions = state.transactions;
 
     return Scaffold(
       backgroundColor: AppColors.bgMain,
@@ -71,7 +71,7 @@ class BonusesScreen extends StatelessWidget {
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
-          if (orders.isEmpty)
+          if (transactions.isEmpty)
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -86,8 +86,8 @@ class BonusesScreen extends StatelessWidget {
               ),
             )
           else
-            ...orders.map(
-              (order) => Padding(
+            ...transactions.map(
+              (entry) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Container(
                   padding: const EdgeInsets.all(16),
@@ -115,13 +115,15 @@ class BonusesScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _prettyOrderNumber(order.id),
+                              entry.externalId.isEmpty
+                                  ? '#${entry.id}'
+                                  : entry.externalId,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${order.createdAt.day}.${order.createdAt.month}.${order.createdAt.year}',
+                              entry.dateLabel,
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: AppColors.textMain.withValues(
@@ -133,7 +135,9 @@ class BonusesScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '+${order.bonusEarned}',
+                        entry.amount > 0
+                            ? '+${entry.amount}'
+                            : entry.amount.toString(),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: AppColors.primaryDark,
@@ -149,12 +153,4 @@ class BonusesScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-String _prettyOrderNumber(String value) {
-  final digits = value.replaceAll(RegExp(r'\D'), '');
-  if (digits.isEmpty) return 'Заказ';
-  final tail = digits.length > 6 ? digits.substring(digits.length - 6) : digits;
-  final clean = int.tryParse(tail)?.toString() ?? tail;
-  return 'Заказ №$clean';
 }

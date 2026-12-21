@@ -1,3 +1,4 @@
+import '../../config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -239,7 +240,7 @@ class _CartScreenState extends State<CartScreen> {
       final uri = Uri.tryParse(url);
       final opened =
           uri != null &&
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          !AppConfig.local && await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -262,6 +263,7 @@ class _CartScreenState extends State<CartScreen> {
     }
 
     final start = await state.startPlumPayment(
+      products: products,
       amountUzs: state.cartTotalUzs,
       cardNumber: cardInput.cardNumber,
       expireDate: cardInput.expireDate,

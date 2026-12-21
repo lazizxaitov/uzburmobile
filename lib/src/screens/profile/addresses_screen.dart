@@ -1,3 +1,4 @@
+import '../../config/app_config.dart';
 import 'package:flutter/material.dart';
 import '../../theme/page_transitions.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -132,7 +133,7 @@ class AddressesScreen extends StatelessWidget {
                           const SizedBox(height: 10),
                           InkWell(
                             borderRadius: BorderRadius.circular(14),
-                            onTap: () => _openInYandexMaps(
+                            onTap: AppConfig.local ? null : () => _openInYandexMaps(
                               latitude: address.latitude!,
                               longitude: address.longitude!,
                             ),
@@ -303,7 +304,7 @@ class AddressesScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      onPressed: () async {
+                      onPressed: AppConfig.local ? null : () async {
                         final result = await Navigator.of(context)
                             .push<AddressMapSelection>(
                               AppPageRoute(

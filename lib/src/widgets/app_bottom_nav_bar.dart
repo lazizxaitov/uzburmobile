@@ -99,7 +99,10 @@ class AppBottomNavBar extends StatelessWidget {
             child: Center(
               child: _CartFab(
                 count: state.cartItemsCount,
-                onTap: () => Navigator.of(context).pushNamed(AppRoutes.cart),
+                onTap: () {
+                  state.loadRemoteCatalog(forceRefresh: true);
+                  Navigator.of(context).pushNamed(AppRoutes.cart);
+                },
               ),
             ),
           ),
@@ -109,6 +112,9 @@ class AppBottomNavBar extends StatelessWidget {
   }
 
   void _go(BuildContext context, String route) {
+    if (route == AppRoutes.menu || route == AppRoutes.home) {
+      AppStateScope.of(context).loadRemoteCatalog(forceRefresh: true);
+    }
     final current = ModalRoute.of(context)?.settings.name;
     if (current == route) return;
     Navigator.of(context).pushReplacementNamed(route);
@@ -145,12 +151,16 @@ class _Item extends StatelessWidget {
             children: [
               Icon(icon, color: color, size: selected ? 26 : 24),
               const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 9,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 9,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
             ],

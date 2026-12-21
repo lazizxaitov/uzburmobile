@@ -13,13 +13,27 @@ class UzburApp extends StatefulWidget {
   State<UzburApp> createState() => _UzburAppState();
 }
 
-class _UzburAppState extends State<UzburApp> {
+class _UzburAppState extends State<UzburApp> with WidgetsBindingObserver {
   final AppState _appState = AppState();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _appState.initialize();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _appState.loadRemoteCatalog(forceRefresh: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

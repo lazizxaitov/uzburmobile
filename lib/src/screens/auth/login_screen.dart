@@ -21,9 +21,22 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _submitting = false;
+  String? _phoneError, _passwordError;
 
   Future<void> _submit(AppState state) async {
     if (_submitting) return;
+    final uz = Localizations.localeOf(context).languageCode == 'uz';
+    setState(() {
+      _phoneError = AppState.validPhone(_loginController.text)
+          ? null
+          : (uz
+                ? 'Telefon raqamini to‘liq kiriting'
+                : 'Введите номер телефона полностью');
+      _passwordError = _passwordController.text.trim().isNotEmpty
+          ? null
+          : (uz ? 'Parolni kiriting' : 'Введите пароль');
+    });
+    if (_phoneError != null || _passwordError != null) return;
     setState(() => _submitting = true);
     final result = await state.loginCustomer(
       phone: _loginController.text,
@@ -90,9 +103,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   TextField(
                     controller: _loginController,
+                    onChanged: (_) => setState(() => _phoneError = null),
                     keyboardType: TextInputType.phone,
                     inputFormatters: [UzbekPhoneInputFormatter()],
                     decoration: InputDecoration(
+                      errorText: _phoneError,
                       hintText: l10n.phone,
                       prefixIcon: const Icon(Icons.phone_outlined),
                     ),
@@ -100,8 +115,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _passwordController,
+                    onChanged: (_) => setState(() => _passwordError = null),
                     obscureText: _obscure,
                     decoration: InputDecoration(
+                      errorText: _passwordError,
                       hintText: l10n.password,
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(

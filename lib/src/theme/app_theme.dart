@@ -1,3 +1,4 @@
+import '../config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'page_transitions.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,7 +18,7 @@ final class AppTheme {
       scaffoldBackgroundColor: AppColors.bgMain,
     );
 
-    final textTheme = base.textTheme.copyWith(
+    final textTheme = AppConfig.local ? base.textTheme : base.textTheme.copyWith(
       headlineLarge: GoogleFonts.playfairDisplay(
         textStyle: base.textTheme.headlineLarge,
         color: AppColors.textMain,
@@ -77,7 +78,7 @@ final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: AppConfig.local ? null : GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
@@ -90,7 +91,7 @@ final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: AppConfig.local ? null : GoogleFonts.inter(
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),

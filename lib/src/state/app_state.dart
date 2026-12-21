@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:math' show Random;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -145,6 +147,7 @@ class AppState extends ChangeNotifier {
   static const _prefsCart = 'user.cart';
   static const _prefsFavorites = 'user.favorites';
   static const _prefsAddresses = 'user.addresses';
+  static const _prefsTransactions = 'user.bonus_transactions';
   static const _prefsOrders = 'user.orders';
   static const _prefsCatalog = 'catalog.cache.v3';
   static const _prefsOnboardingSeen = 'app.onboarding_seen';
@@ -167,8 +170,9 @@ class AppState extends ChangeNotifier {
   bool _cashPaymentEnabled = true;
   String _cardPaymentText = '';
   bool _onboardingSeen = false;
-  String _splashImageUrl =
-      'https://storage.googleapis.com/uxpilot-auth.appspot.com/ae7200cc90-a1e0c325e866593778d7.png';
+  String _splashImageUrl = AppConfig.local
+      ? ''
+      : 'https://storage.googleapis.com/uxpilot-auth.appspot.com/ae7200cc90-a1e0c325e866593778d7.png';
   String _splashTitleRu = '';
   String _splashTitleUz = '';
   String _splashSubtitleRu = '';
@@ -178,8 +182,22 @@ class AppState extends ChangeNotifier {
   final Set<String> _favoriteProductIds = <String>{};
   List<Category> _categories = <Category>[];
   List<Product> _products = <Product>[];
+  // A disk snapshot is not evidence that an item is still for sale.
+  bool _catalogVerified = false;
+  Map<String, Product> _availableProducts = const {};
+  bool hasProduct(String id) => _availableProducts.containsKey(id);
+
+  bool _validCartLine(String key) {
+    final product = _availableProducts[CartSelection.productIdOfKey(key)];
+    return product != null && CartSelection.fromKey(key).isValidFor(product);
+  }
   List<BannerItem> _banners = const <BannerItem>[];
   final List<Address> _addresses = <Address>[];
+  final _transactions = <BonusTransaction>[];
+  List<BonusTransaction> get transactions => List.unmodifiable(_transactions);
+  int earnedFor(String id) => _transactions
+      .where((row) => row.externalId == id && row.type == 'earned')
+      .fold(0, (sum, row) => sum + row.amount);
   final List<CustomerOrder> _orders = <CustomerOrder>[];
 
   Locale? get locale => _locale;
@@ -208,12 +226,16 @@ class AppState extends ChangeNotifier {
   bool get splashShowOnce => _splashShowOnce;
 
   Map<String, int> get cart => Map.unmodifiable(_cart);
-  Set<String> get favoriteProductIds => Set.unmodifiable(_favoriteProductIds);
+  Set<String> get favoriteProductIds =>
+      Set.unmodifiable(_favoriteProductIds.where(hasProduct));
   List<Address> get addresses => List.unmodifiable(_addresses);
   List<CustomerOrder> get orders => List.unmodifiable(_orders);
-  List<Category> get categories => List.unmodifiable(_categories);
-  List<Product> get products => List.unmodifiable(_products);
-  List<BannerItem> get banners => List.unmodifiable(_banners);
+  List<Category> get categories =>
+      _catalogVerified ? List.unmodifiable(_categories) : const [];
+  List<Product> get products =>
+      _catalogVerified ? List.unmodifiable(_products) : const [];
+  List<BannerItem> get banners =>
+      _catalogVerified ? List.unmodifiable(_banners) : const [];
 
   Future<void> markOnboardingSeen() async {
     if (_onboardingSeen && _splashShowOnce) return;
@@ -224,7 +246,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<Product> productsByCategory(String categoryId) {
-    return _products
+    return products
         .where((product) => product.categoryId == categoryId)
         .toList();
   }
@@ -237,6 +259,7 @@ class AppState extends ChangeNotifier {
   }
 
   int get cartItemsCount {
+    if (!_catalogVerified) return 0;
     var total = 0;
     for (final qty in _cart.values) {
       total += qty;
@@ -254,10 +277,10 @@ class AppState extends ChangeNotifier {
 
   /// Позиции корзины. Позиции с удалёнными товарами/опциями пропускаются.
   List<CartLineView> get cartLines {
-    final byId = {for (final product in _products) product.id: product};
+    if (!_catalogVerified) return const [];
     final lines = <CartLineView>[];
     for (final entry in _cart.entries) {
-      final product = byId[CartSelection.productIdOfKey(entry.key)];
+      final product = _availableProducts[CartSelection.productIdOfKey(entry.key)];
       if (product == null || entry.value <= 0) continue;
       final selection = CartSelection.fromKey(entry.key);
       if (!selection.isValidFor(product)) continue;
@@ -275,6 +298,7 @@ class AppState extends ChangeNotifier {
 
   /// Сколько единиц товара в корзине (во всех вариантах).
   int cartQuantityOf(String productId) {
+    if (!hasProduct(productId)) return 0;
     var total = 0;
     for (final entry in _cart.entries) {
       if (CartSelection.productIdOfKey(entry.key) == productId) {
@@ -285,7 +309,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// Доставка платная только при доставке курьером.
-  int get cartDeliveryFeeUzs => _orderType.isDelivery ? deliveryFeeUzs : 0;
+  int get cartDeliveryFeeUzs =>
+      _orderType.isDelivery && cartLines.isNotEmpty ? deliveryFeeUzs : 0;
 
   int get cartTotalUzs => cartSubtotalUzs + cartDeliveryFeeUzs;
 
@@ -389,7 +414,7 @@ class AppState extends ChangeNotifier {
   PaymentMethodAvailability get paymentAvailability =>
       PaymentMethodAvailability(
         cashEnabled: _cashPaymentEnabled,
-        cardEnabled: _cardPaymentEnabled,
+        cardEnabled: !AppConfig.local && _cardPaymentEnabled,
         cardPaymentText: _cardPaymentText,
       );
 
@@ -418,11 +443,13 @@ class AppState extends ChangeNotifier {
       _bonusBalance = 0;
       _addresses.clear();
       _orders.clear();
+      _transactions.clear();
     }
   }
 
   Future<void> logout() async {
     _setAuthorizedLocally(false);
+    await (await SharedPreferences.getInstance()).remove(_pendingCheckout);
     notifyListeners();
     await _persistUserState();
   }
@@ -485,12 +512,17 @@ class AppState extends ChangeNotifier {
     return const AppActionResult(ok: true);
   }
 
+  static bool validPhone(String value) =>
+      RegExp(r'^\+998\d{9}$').hasMatch(value.replaceAll(RegExp(r'[ ()-]'), ''));
   Future<AppActionResult> loginCustomer({
     required String phone,
     required String password,
     String otp = '',
     String requestToken = '',
   }) async {
+    if (!validPhone(phone) || password.trim().isEmpty) {
+      return const AppActionResult(ok: false);
+    }
     final response = await _postJson('/api/public/auth/login', {
       'phone': _normalizePhone(phone),
       'password': password.trim(),
@@ -660,6 +692,13 @@ class AppState extends ChangeNotifier {
           (item) => _addressFromJson(item as Map<String, dynamic>),
         ),
       );
+    _transactions
+      ..clear()
+      ..addAll(
+        ((account['bonusTransactions'] as List?) ?? const []).map(
+          (e) => BonusTransaction.fromJson(e),
+        ),
+      );
     _orders
       ..clear()
       ..addAll(
@@ -686,7 +725,7 @@ class AppState extends ChangeNotifier {
   }
 
   void addCartLine(String key, {int qty = 1}) {
-    if (qty <= 0) return;
+    if (qty <= 0 || !_validCartLine(key)) return;
     _cart.update(key, (v) => v + qty, ifAbsent: () => qty);
     notifyListeners();
     _persistUserState();
@@ -713,7 +752,14 @@ class AppState extends ChangeNotifier {
     _persistUserState();
   }
 
-  Future<OrderPlacementResult> placeOrder(List<Product> products) async {
+  Future<OrderPlacementResult>? _placing;
+  Future<OrderPlacementResult> placeOrder(List<Product> products) {
+    return _placing ??= _placeCash(
+      products,
+    ).whenComplete(() => _placing = null);
+  }
+
+  Future<OrderPlacementResult> _placeCash(List<Product> products) async {
     return _submitOrder(
       products,
       payment: const {'method': 'cash', 'provider': '', 'status': 'pending'},
@@ -791,11 +837,44 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // Never submit only the remaining lines of a previously confirmed basket.
+  Future<String?> _checkBasket(List<Product> confirmed) async {
+    final uz =
+        (_locale?.languageCode ??
+            WidgetsBinding.instance.platformDispatcher.locale.languageCode) ==
+        'uz';
+    final before = Map.of(_cart);
+    final amount = cartTotalUzs;
+    if (!await loadRemoteCatalog(forceRefresh: true)) {
+      return uz
+          ? 'Menyu yangilanmadi. Qayta urining.'
+          : 'Меню не обновлено. Повторите попытку.';
+    }
+    if (before.isEmpty ||
+        confirmed.any((p) => !hasProduct(p.id)) ||
+        !mapEquals(before, _cart) ||
+        amount != cartTotalUzs ||
+        cartLines.length != _cart.length) {
+      return uz
+          ? 'Menyu o‘zgardi. Savatni tekshiring.'
+          : 'Меню изменилось. Проверьте корзину.';
+    }
+    return null;
+  }
+
   Future<PlumPaymentStartResult> startPlumPayment({
+    required List<Product> products,
     required int amountUzs,
     required String cardNumber,
     required String expireDate,
   }) async {
+    final error = await _checkBasket(products);
+    if (error != null || amountUzs != cartTotalUzs) {
+      return PlumPaymentStartResult(
+        ok: false,
+        error: error ?? 'Проверьте сумму заказа',
+      );
+    }
     final extraId = 'UZBUR-${DateTime.now().millisecondsSinceEpoch}';
     final uri = Uri.parse(
       '${AppConfig.adminBaseUrl}/api/public/payments/plum/start',
@@ -840,6 +919,8 @@ class AppState extends ChangeNotifier {
     required int session,
     required String otp,
   }) async {
+    final error = await _checkBasket(products);
+    if (error != null) return OrderPlacementResult(ok: false, error: error);
     final fulfillment = _fulfillmentPayload();
     if (fulfillment == null) {
       return OrderPlacementResult(ok: false, error: _fulfillmentError);
@@ -890,6 +971,26 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  static const _pendingCheckout = 'user.pending_cash';
+  Future<String> _requestKey(String body) async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_pendingCheckout);
+    if (saved != null) {
+      final request = jsonDecode(saved) as Map;
+      if (request['body'] == body) return request['key'] as String;
+    }
+    final random = Random.secure();
+    final key = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    await prefs.setString(
+      _pendingCheckout,
+      jsonEncode({'key': key, 'body': body}),
+    );
+    return key;
+  }
+
   Future<OrderPlacementResult> _submitOrder(
     List<Product> products, {
     required Map<String, Object?> payment,
@@ -897,6 +998,8 @@ class AppState extends ChangeNotifier {
     if (_cart.isEmpty || products.isEmpty) {
       return const OrderPlacementResult(ok: false, error: 'Корзина пуста');
     }
+    final error = await _checkBasket(products);
+    if (error != null) return OrderPlacementResult(ok: false, error: error);
     final fulfillment = _fulfillmentPayload();
     if (fulfillment == null) {
       return OrderPlacementResult(ok: false, error: _fulfillmentError);
@@ -909,16 +1012,21 @@ class AppState extends ChangeNotifier {
 
     final uri = Uri.parse('${AppConfig.adminBaseUrl}/api/public/orders');
     try {
+      final body = jsonEncode({
+        'customerName': _customerName,
+        'customerPhone': _customerPhone,
+        ...fulfillment,
+        'payment': payment,
+        'items': _orderPayloadItems(),
+      });
+      final cash = payment['method'] == 'cash';
       final response = await http.post(
         uri,
-        headers: _jsonHeaders(includeAuth: true),
-        body: jsonEncode({
-          'customerName': _customerName,
-          'customerPhone': _customerPhone,
-          ...fulfillment,
-          'payment': payment,
-          'items': _orderPayloadItems(),
-        }),
+        headers: {
+          ..._jsonHeaders(includeAuth: true),
+          if (cash) 'Idempotency-Key': await _requestKey(body),
+        },
+        body: body,
       );
 
       final payload = jsonDecode(response.body) as Map<String, dynamic>?;
@@ -934,6 +1042,9 @@ class AppState extends ChangeNotifier {
 
       final placedOrder = payload?['order'] as Map<String, dynamic>?;
       await _applyPlacedOrderResponse(placedOrder);
+      if (cash) {
+        await (await SharedPreferences.getInstance()).remove(_pendingCheckout);
+      }
       return OrderPlacementResult(
         ok: true,
         orderNumber: placedOrder?['externalId']?.toString(),
@@ -985,7 +1096,7 @@ class AppState extends ChangeNotifier {
     final createdAt = createdAtRaw == null
         ? DateTime.now()
         : DateTime.tryParse(createdAtRaw) ?? DateTime.now();
-    final bonusEarned = ((payload['bonusEarned'] as num?) ?? 0).round();
+
     final orderId = payload['externalId']?.toString().trim();
     final addressText = payload['addressText']?.toString().trim() ?? '';
     final items = ((payload['items'] as List<dynamic>?) ?? const []).map((
@@ -993,6 +1104,8 @@ class AppState extends ChangeNotifier {
     ) {
       final map = item as Map<String, dynamic>;
       return CustomerOrderItem(
+        selection: CustomerOrderItem.selectionFrom(map),
+        requiresSelection: map['requiresSelection'] == true,
         productId: '${map['productId']}',
         title: map['title']?.toString() ?? '',
         priceUzs: _parseNum(map['price']).round(),
@@ -1014,7 +1127,9 @@ class AppState extends ChangeNotifier {
         addressTitle: addressText.isNotEmpty
             ? addressText
             : (defaultAddress?.title ?? ''),
-        bonusEarned: bonusEarned,
+        bonusEarned: 0,
+        orderType: payload['orderType'] ?? 'delivery',
+        paymentStatus: payload['paymentStatus'] ?? '',
         totalAmountUzs: ((payload['total'] as num?) ?? 0).round(),
       ),
     );
@@ -1026,13 +1141,80 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void repeatOrder(CustomerOrder order, List<Product> products) {
-    final byId = {for (final product in products) product.id: product};
-    for (final item in order.items) {
-      final product = byId[item.productId];
-      // Товары с выбором опций повторить автоматически нельзя — их выбирают заново.
-      if (product == null || product.hasOptions) continue;
-      addToCart(product, qty: item.quantity);
+  bool _repeating = false;
+
+  // Build a complete draft before changing the cart. Never submit an order here.
+  Future<AppActionResult> repeatOrder(
+    CustomerOrder order, {
+    required String language,
+  }) async {
+    if (_repeating) return const AppActionResult(ok: false);
+    _repeating = true;
+    final uz = language == 'uz';
+    try {
+      if (!await loadRemoteCatalog(localeCode: language, forceRefresh: true)) {
+        return AppActionResult(
+          ok: false,
+          error: uz
+              ? 'Menyu yangilanmadi. Qayta urining.'
+              : 'Меню не обновлено. Повторите попытку.',
+        );
+      }
+      final byId = {for (final product in products) product.id: product};
+      final draft = Map.of(_cart);
+      for (final item in order.items) {
+        final product = byId[item.productId];
+        final qty = draft.entries
+            .where((e) => CartSelection.productIdOfKey(e.key) == item.productId)
+            .fold(item.quantity, (sum, e) => sum + e.value);
+        if (product == null ||
+            item.quantity < 1 ||
+            (product.stock != null && qty > product.stock!)) {
+          return AppActionResult(
+            ok: false,
+            error:
+                item.title +
+                (uz
+                    ? ' — mavjud emas yoki yetarli emas'
+                    : ' — нет в наличии или недостаточно'),
+          );
+        }
+        final selection = item.selection.withAutoOptions(product);
+        if (item.requiresSelection ||
+            !item.selection.isValidFor(product) ||
+            selection.keyFor(product.id) != item.selection.keyFor(product.id) ||
+            (product.portions.length > 1 && selection.portionId == null) ||
+            product.modifierGroups.any((g) {
+              var count = 0;
+              for (final option in g.options) {
+                final n = selection.modifiers[option.id] ?? 0;
+                if (n < 0 || n > option.maxQty) return true;
+                count += n;
+              }
+              return count < g.minQty || count > g.maxQty;
+            })) {
+          return AppActionResult(
+            ok: false,
+            error:
+                product.title +
+                (uz
+                    ? ' — menyudan qayta tanlang'
+                    : ' — выберите заново в меню'),
+          );
+        }
+        draft.update(
+          selection.keyFor(product.id),
+          (n) => n + item.quantity,
+          ifAbsent: () => item.quantity,
+        );
+      }
+      if (order.items.isEmpty) return const AppActionResult(ok: false);
+      _cart.addAll(draft);
+      notifyListeners();
+      await _persistUserState();
+      return const AppActionResult(ok: true);
+    } finally {
+      _repeating = false;
     }
   }
 
@@ -1167,9 +1349,11 @@ class AppState extends ChangeNotifier {
     return _ApiResult(ok: true, statusCode: response.statusCode, data: data);
   }
 
-  bool isFavorite(String productId) => _favoriteProductIds.contains(productId);
+  bool isFavorite(String productId) =>
+      hasProduct(productId) && _favoriteProductIds.contains(productId);
 
   void toggleFavorite(String productId) {
+    if (!hasProduct(productId)) return;
     if (_favoriteProductIds.contains(productId)) {
       _favoriteProductIds.remove(productId);
     } else {
@@ -1179,10 +1363,12 @@ class AppState extends ChangeNotifier {
     _persistUserState();
   }
 
-  Future<void> loadRemoteCatalog({
+  int _catalogRequest = 0;
+  Future<bool> loadRemoteCatalog({
     String? localeCode,
     bool forceRefresh = false,
   }) async {
+    final request = ++_catalogRequest;
     final uri = Uri.parse('${AppConfig.adminBaseUrl}/api/public/catalog')
         .replace(
           queryParameters: forceRefresh
@@ -1190,20 +1376,29 @@ class AppState extends ChangeNotifier {
               : null,
         );
     try {
-      final response = await http.get(
-        uri,
-        headers: {
-          if (forceRefresh) 'Cache-Control': 'no-cache',
-          if (forceRefresh) 'Pragma': 'no-cache',
-          if (AppConfig.mobileApiKey.isNotEmpty)
-            'x-api-key': AppConfig.mobileApiKey,
-        },
-      );
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return;
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              if (forceRefresh) 'Cache-Control': 'no-cache',
+              if (forceRefresh) 'Pragma': 'no-cache',
+              if (AppConfig.mobileApiKey.isNotEmpty)
+                'x-api-key': AppConfig.mobileApiKey,
+            },
+          )
+          .timeout(const Duration(seconds: 12));
+      if (request != _catalogRequest ||
+          response.statusCode < 200 ||
+          response.statusCode >= 300) {
+        return false;
       }
-      final json = jsonDecode(response.body) as Map<String, dynamic>;
-      final lang = localeCode ?? _locale?.languageCode ?? 'ru';
+      final json =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      if (json['products'] is! List) return false;
+      final lang =
+          localeCode ??
+          _locale?.languageCode ??
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
 
       final settings = json['settings'] as Map<String, dynamic>?;
       _cafeName = (settings?['cafe_name'] as String?)?.trim().isNotEmpty == true
@@ -1232,7 +1427,9 @@ class AppState extends ChangeNotifier {
       _splashShowOnce = ((settings?['splash_show_once'] as num?) ?? 1) == 1;
 
       final categoriesRaw = (json['categories'] as List<dynamic>? ?? const []);
-      final productsRaw = (json['products'] as List<dynamic>? ?? const []);
+      final productsRaw = (json['products'] as List<dynamic>)
+          .where((row) => row['is_active'] != 0 && row['is_active'] != false)
+          .toList();
       final bannersRaw = (json['banners'] as List<dynamic>? ?? const []);
 
       _categories = categoriesRaw.map((item) {
@@ -1259,6 +1456,15 @@ class AppState extends ChangeNotifier {
             .map(_resolveAdminUrl)
             .toList();
         return Product(
+          // iiko imports no physical stock (writes 0 on every new item).
+          stock: map['synced_from_iiko'] == 1 && map['stock'] == 0
+              ? null
+              : (map['stock'] as num?)?.toInt(),
+          searchText: [
+            map['title_uz'],
+            map['title_ru'],
+            map['sku'],
+          ].whereType<String>().join(' '),
           id: '${map['id']}',
           categoryId: map['category_id'] == null ? '' : '${map['category_id']}',
           title: _pickLocalized(map['title_ru'], map['title_uz'], lang),
@@ -1404,10 +1610,21 @@ class AppState extends ChangeNotifier {
           linkUrl: map['link_url'] as String?,
         );
       }).toList();
+      _availableProducts = {for (final p in _products) p.id: p};
+      _catalogVerified = true;
+      final previousSize = _cart.length;
+      _cart.removeWhere((key, _) => !_validCartLine(key));
+      if (_cart.length != previousSize) {
+        // Persist removals so an item does not come back on its own after unhide.
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_prefsCart, jsonEncode(_cart));
+      }
       await _persistCatalogCache();
       notifyListeners();
+      return request == _catalogRequest;
     } catch (_) {
       notifyListeners();
+      return false;
     }
   }
 
@@ -1498,6 +1715,16 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    final entries = prefs.getString(_prefsTransactions);
+    if (entries != null) {
+      _transactions
+        ..clear()
+        ..addAll(
+          (jsonDecode(entries) as List).map(
+            (e) => BonusTransaction.fromJson(e),
+          ),
+        );
+    }
     final ordersJson = prefs.getString(_prefsOrders);
     if (ordersJson != null) {
       final decoded = jsonDecode(ordersJson);
@@ -1590,6 +1817,10 @@ class AppState extends ChangeNotifier {
       jsonEncode(_addresses.map(_addressToJson).toList()),
     );
     await prefs.setString(
+      _prefsTransactions,
+      jsonEncode(_transactions.map((row) => row.toJson()).toList()),
+    );
+    await prefs.setString(
       _prefsOrders,
       jsonEncode(_orders.map(_orderToJson).toList()),
     );
@@ -1657,6 +1888,8 @@ class AppState extends ChangeNotifier {
     'id': order.id,
     'createdAt': order.createdAt.toIso8601String(),
     'status': order.status,
+    'orderType': order.orderType,
+    'paymentStatus': order.paymentStatus,
     'addressTitle': order.addressTitle,
     'bonusEarned': order.bonusEarned,
     'totalAmountUzs': order.totalAmountUzs,
@@ -1666,6 +1899,12 @@ class AppState extends ChangeNotifier {
             'productId': item.productId,
             'title': item.title,
             'priceUzs': item.priceUzs,
+            'portionId': item.selection.portionId,
+            'modifiers': [
+              for (final e in item.selection.modifiers.entries)
+                {'id': e.key, 'quantity': e.value},
+            ],
+            'requiresSelection': item.requiresSelection,
             'quantity': item.quantity,
           },
         )
@@ -1679,7 +1918,11 @@ class AppState extends ChangeNotifier {
           json['createdAt'] as String? ?? json['created_at'] as String? ?? '',
         ) ??
         DateTime.now(),
-    status: json['status'] as String? ?? 'new',
+    status: json['status'] == 'cancelled'
+        ? 'canceled'
+        : json['status'] as String? ?? 'new',
+    orderType: json['orderType'] ?? 'delivery',
+    paymentStatus: json['paymentStatus'] ?? '',
     addressTitle:
         json['addressTitle'] as String? ??
         json['addressText'] as String? ??
@@ -1693,6 +1936,8 @@ class AppState extends ChangeNotifier {
     items: ((json['items'] as List<dynamic>? ?? const [])).map((item) {
       final map = item as Map<String, dynamic>;
       return CustomerOrderItem(
+        selection: CustomerOrderItem.selectionFrom(map),
+        requiresSelection: map['requiresSelection'] == true,
         productId: map['productId']?.toString() ?? '${map['product_id'] ?? ''}',
         title: map['title'] as String? ?? '',
         priceUzs: _parseNum(map['priceUzs'] ?? map['price']).toInt(),
@@ -1718,6 +1963,8 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> _productToJson(Product product) => {
     'id': product.id,
     'categoryId': product.categoryId,
+    'stock': product.stock,
+    'searchText': product.searchText,
     'title': product.title,
     'description': product.description,
     'priceUzs': product.priceUzs,
@@ -1757,6 +2004,8 @@ class AppState extends ChangeNotifier {
   };
 
   Product _productFromJson(Map<String, dynamic> json) => Product(
+    stock: json['stock'] as int?,
+    searchText: json['searchText'] ?? '',
     id: json['id'] as String,
     categoryId: json['categoryId'] as String? ?? '',
     title: json['title'] as String,
