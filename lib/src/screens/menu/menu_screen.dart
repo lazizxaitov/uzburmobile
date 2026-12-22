@@ -21,6 +21,7 @@ class MenuScreen extends StatefulWidget {
 class _MenuScreenState extends State<MenuScreen> {
   String _query = '';
   final _search = TextEditingController();
+  bool _refreshingList = false;
 
   @override
   void dispose() {
@@ -28,24 +29,28 @@ class _MenuScreenState extends State<MenuScreen> {
     super.dispose();
   }
 
+  String _subtitle(Category category, AppLocalizations l10n) =>
+      category.productCount == 0
+      ? ''
+      : l10n.categoryProductCount(category.productCount);
+
+  List<Category> _matchingCategories(BuildContext context, String query) {
+    final categories = AppStateScope.of(context).categories;
+    if (query.isEmpty) return categories;
+    final l10n = AppLocalizations.of(context)!;
+    return categories.where((category) {
+      final text = '${category.title} ${_subtitle(category, l10n)}';
+      return text.toLowerCase().contains(query);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = AppStateScope.of(context);
-    String subtitle(Category category) => category.productCount == 0
-        ? ''
-        : l10n.categoryProductCount(category.productCount);
-
-    final allCategories = state.categories;
     final query = _query.trim().toLowerCase();
     final matches = state.products.where((product) => product.matches(query));
-    final categories = query.isEmpty
-        ? allCategories
-        : allCategories.where((category) {
-            final text = '${category.title} ${subtitle(category)}'
-                .toLowerCase();
-            return text.contains(query);
-          }).toList();
+    final categories = _matchingCategories(context, query);
     final horizontalPadding = AppLayout.horizontalPadding(context);
     final spacing = AppLayout.gridSpacing(context);
     final width = MediaQuery.sizeOf(context).width - (horizontalPadding * 2);
@@ -77,7 +82,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       ),
                       InkWell(
                         borderRadius: BorderRadius.circular(999),
-                        onTap: () => _showCategoriesSheet(context, categories),
+                        onTap: _refreshingList ? null : _showCategoriesSheet,
                         child: Container(
                           width: 44,
                           height: 44,
@@ -88,11 +93,20 @@ class _MenuScreenState extends State<MenuScreen> {
                               color: AppColors.primary.withValues(alpha: 0.20),
                             ),
                           ),
-                          child: Icon(
-                            Icons.format_list_bulleted_rounded,
-                            semanticLabel: l10n.showCategories,
-                            color: AppColors.primaryDark,
-                          ),
+                          child: _refreshingList
+                              ? const Center(
+                                  child: SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.format_list_bulleted_rounded,
+                                  semanticLabel: l10n.showCategories,
+                                  color: AppColors.primaryDark,
+                                ),
                         ),
                       ),
                     ],
@@ -179,7 +193,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         final c = categories[index];
                         return _CategoryCard(
                           title: c.title,
-                          subtitle: subtitle(c),
+                          subtitle: _subtitle(c, l10n),
                           imageUrl: c.imageUrl,
                           onTap: () => Navigator.of(
                             context,
@@ -191,7 +205,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       const SizedBox(height: 14),
                       _WideCategoryCard(
                         title: categories.last.title,
-                        subtitle: subtitle(categories.last),
+                        subtitle: _subtitle(categories.last, l10n),
                         imageUrl: categories.last.imageUrl,
                         onTap: () => Navigator.of(context).pushNamed(
                           AppRoutes.category,
@@ -209,15 +223,41 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  void _showCategoriesSheet(BuildContext context, List<Category> categories) {
+  Future<void> _showCategoriesSheet() async {
+    if (_refreshingList) return;
+    setState(() => _refreshingList = true);
+    final ok = await AppStateScope.of(
+      context,
+    ).loadRemoteCatalog(forceRefresh: true);
+    if (!mounted) return;
+    setState(() => _refreshingList = false);
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.catalogRefreshFailed)));
+      return;
+    }
+    final query = _query.trim().toLowerCase();
     showModalBottomSheet<void>(
       context: context,
-      barrierLabel: AppLocalizations.of(context)!.cancel,
+      barrierLabel: l10n.cancel,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) {
+        final categories = _matchingCategories(sheetContext, query);
+        if (categories.isEmpty) {
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(AppLocalizations.of(sheetContext)!.nothingFound),
+            ),
+          );
+        }
         return SafeArea(
           top: false,
           child: ListView.separated(

@@ -22,6 +22,90 @@ Future<bool> refresh(AppState state, Object data) => http.runWithClient(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('category list refreshes on open and follows later hides', (
+    t,
+  ) async {
+    final state = await setup();
+    const first = {'id': 1, 'name_uz': 'Saboy paket'};
+    const second = {'id': 2, 'name_uz': 'Dobavki fast food'};
+    await refresh(state, {
+      'categories': [first, second],
+      'products': [],
+    });
+    var reads = 0;
+    await http.runWithClient(
+      () async {
+        await t.pumpWidget(app(state, const MenuScreen()));
+        await t.pumpAndSettle();
+        expect(find.text('Saboy paket'), findsOneWidget);
+        await t.tap(find.byIcon(Icons.format_list_bulleted_rounded));
+        await t.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(find.text('Saboy paket'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('Dobavki fast food'),
+          ),
+          findsOneWidget,
+        );
+        expect(reads, 1);
+        await refresh(state, {'categories': [], 'products': []});
+        await t.pumpAndSettle();
+        expect(find.text('Dobavki fast food'), findsNothing);
+        expect(find.text('Hech narsa topilmadi'), findsOneWidget);
+      },
+      () => MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.queryParameters, contains('refresh'));
+        reads++;
+        return ok({
+          'categories': [second],
+          'products': [],
+        });
+      }),
+    );
+  });
+
+  testWidgets(
+    'category list fails visibly and retries with the current search',
+    (t) async {
+      final state = await setup();
+      var reads = 0;
+      await http.runWithClient(
+        () async {
+          await t.pumpWidget(app(state, const MenuScreen()));
+          await t.enterText(find.byType(TextField), 'pizza');
+          await t.pumpAndSettle();
+          final list = find.byIcon(Icons.format_list_bulleted_rounded);
+          await t.tap(list);
+          await t.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsNothing);
+          expect(
+            find.text('Menyu yangilanmadi. Qayta urining.'),
+            findsOneWidget,
+          );
+          await t.tap(list);
+          await t.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsOneWidget);
+          expect(find.text('Pizza'), findsWidgets);
+          expect(find.text('Lavash'), findsNothing);
+          expect(reads, 2);
+        },
+        () => MockClient((_) async {
+          if (++reads == 1) return http.Response('', 503);
+          return ok({
+            'categories': [
+              {'id': 1, 'name_uz': 'Lavash'},
+              {'id': 2, 'name_uz': 'Pizza'},
+            ],
+            'products': [],
+          });
+        }),
+      );
+    },
+  );
+
   testWidgets('an open product detail stops offering the hidden SKU', (
     t,
   ) async {
