@@ -33,7 +33,7 @@ class AppTopNavBar extends StatelessWidget {
           height: height,
           child: Row(
             children: [
-              SizedBox(width: 40, height: 40, child: left),
+              SizedBox(width: 44, height: 44, child: left),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -49,7 +49,7 @@ class AppTopNavBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              SizedBox(width: 40, height: 40, child: right),
+              SizedBox(width: 44, height: 44, child: right),
             ],
           ),
         ),
@@ -63,11 +63,13 @@ class AppCircleNavButton extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onTap,
+    this.label,
     this.iconColor = AppColors.textMain,
   });
 
   final IconData icon;
   final VoidCallback onTap;
+  final String? label;
   final Color iconColor;
 
   @override
@@ -90,7 +92,12 @@ class AppCircleNavButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, color: iconColor),
+        child: Icon(
+          icon,
+          color: iconColor,
+          semanticLabel:
+              label ?? MaterialLocalizations.of(context).backButtonTooltip,
+        ),
       ),
     );
   }

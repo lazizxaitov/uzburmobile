@@ -285,7 +285,15 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get deleteAccountMessage =>
-      'Tasdiqlangandan so‘ng ilova joriy akkauntdan chiqadi.';
+      'Akkaunt, saqlangan manzillar va bonuslar butunlay o‘chiriladi. Barcha qurilmalarda akkauntdan chiqasiz.';
+
+  @override
+  String get accountHasOpenOrders =>
+      'Avval faol buyurtmalar yakunlanishini kuting.';
+
+  @override
+  String get insufficientStock =>
+      'Mahsulot yetarli emas. Savatdagi sonini kamaytiring.';
 
   @override
   String get cancel => 'Bekor qilish';
@@ -654,4 +662,42 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get invalidSession => 'To‘lov seansi yaroqsiz';
+
+  @override
+  String get filtersAll => 'Barchasi';
+
+  @override
+  String priceFrom(String price) {
+    return '${price}dan';
+  }
+
+  @override
+  String get clearSearch => 'Qidiruvni tozalash';
+
+  @override
+  String get passwordShort => 'Parol kamida 4 belgidan iborat bo‘lsin';
+
+  @override
+  String get showPassword => 'Parolni ko‘rsatish';
+
+  @override
+  String get hidePassword => 'Parolni yashirish';
+
+  @override
+  String get increaseQty => 'Miqdorni oshirish';
+
+  @override
+  String get decreaseQty => 'Miqdorni kamaytirish';
+
+  @override
+  String get saveFavorite => 'Sevimlilarga qo‘shish';
+
+  @override
+  String get removeFavorite => 'Sevimlilardan olib tashlash';
+
+  @override
+  String get openFilters => 'Filtrlar';
+
+  @override
+  String get showCategories => 'Kategoriyalar ro‘yxati';
 }

@@ -1,9 +1,17 @@
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../routing/app_router.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+
+void showCartError(BuildContext context, String? error) {
+  if (error == null) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(error)));
+}
 
 class CartQuantityControl extends StatelessWidget {
   const CartQuantityControl({
@@ -28,16 +36,19 @@ class CartQuantityControl extends StatelessWidget {
             ? Navigator.of(
                 context,
               ).pushNamed(AppRoutes.product, arguments: product)
-            : state.addToCart(product),
+            : showCartError(context, state.addToCart(product)),
         child: Container(
-          width: compact ? 34 : 38,
-          height: compact ? 34 : 38,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: AppColors.secondary,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.add_rounded,
+            semanticLabel: product.hasOptions
+                ? product.title
+                : AppLocalizations.of(context)!.toCart,
             color: AppColors.primaryDark,
             size: 18,
           ),
@@ -46,8 +57,7 @@ class CartQuantityControl extends StatelessWidget {
     }
 
     return Container(
-      height: compact ? 34 : 38,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      height: 44,
       constraints: BoxConstraints(minWidth: compact ? 76 : 84),
       decoration: BoxDecoration(
         color: AppColors.secondary.withValues(alpha: 0.75),
@@ -62,19 +72,22 @@ class CartQuantityControl extends StatelessWidget {
           ),
           SizedBox(
             width: compact ? 20 : 24,
-            child: Text(
-              '$qty',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textMain,
-                fontSize: compact ? 12 : 13,
-                fontWeight: FontWeight.w700,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$qty',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textMain,
+                  fontSize: compact ? 12 : 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
           _ActionIcon(
             icon: Icons.add_rounded,
-            onTap: () => state.addToCart(product),
+            onTap: () => showCartError(context, state.addToCart(product)),
           ),
         ],
       ),
@@ -94,9 +107,16 @@ class _ActionIcon extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: SizedBox(
-        width: 24,
-        height: 24,
-        child: Icon(icon, size: 16, color: AppColors.primaryDark),
+        width: 44,
+        height: 44,
+        child: Icon(
+          icon,
+          semanticLabel: icon == Icons.add_rounded
+              ? AppLocalizations.of(context)!.increaseQty
+              : AppLocalizations.of(context)!.decreaseQty,
+          size: 16,
+          color: AppColors.primaryDark,
+        ),
       ),
     );
   }

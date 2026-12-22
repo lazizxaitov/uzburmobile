@@ -47,6 +47,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
       products = state.productsByCategory(category!.id);
     }
 
+    // The catalog currently exposes is_popular only. Do not infer tags from titles.
+    final shown = _filterIndex == 0
+        ? products
+        : products.where((p) => p.isPopular).toList();
     return AppScaffold(
       selectedTab: AppBottomTab.menu,
       body: SafeArea(
@@ -75,10 +79,13 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     parent: BouncingScrollPhysics(),
                   ),
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 160),
-                  itemCount: products.length,
+                  itemCount: shown.isEmpty ? 1 : shown.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 14),
                   itemBuilder: (context, index) {
-                    return _ProductRow(product: products[index]);
+                    if (shown.isEmpty) {
+                      return Center(child: Text(l10n.nothingFound));
+                    }
+                    return _ProductRow(product: shown[index]);
                   },
                 ),
               ),
@@ -90,14 +97,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   void _showFiltersSheet(BuildContext context, AppLocalizations l10n) {
-    final filters = <String>[
-      l10n.filtersPopular,
-      l10n.filtersNew,
-      l10n.filtersSpicy,
-      l10n.filtersCombo,
-    ];
+    final filters = <String>[l10n.filtersAll, l10n.filtersPopular];
     showModalBottomSheet<void>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -170,12 +173,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filters = <String>[
-      l10n.filtersPopular,
-      l10n.filtersNew,
-      l10n.filtersSpicy,
-      l10n.filtersCombo,
-    ];
+    final filters = <String>[l10n.filtersAll, l10n.filtersPopular];
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
       child: Column(
@@ -188,6 +186,7 @@ class _Header extends StatelessWidget {
             ),
             right: AppCircleNavButton(
               icon: Icons.tune_rounded,
+              label: l10n.openFilters,
               onTap: onOpenFilters,
             ),
           ),
@@ -247,7 +246,7 @@ class _ProductRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 112,
+              width: MediaQuery.sizeOf(context).width < 370 ? 80 : 112,
               height: 112,
               decoration: BoxDecoration(
                 color: AppColors.bgMain,
@@ -307,8 +306,10 @@ class _ProductRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +337,11 @@ class _ProductRow extends StatelessWidget {
                             ),
                           const SizedBox(height: 2),
                           Text(
-                            Money.uzs(context, price),
+                            Money.catalog(
+                              context,
+                              price,
+                              from: product.hasOptions,
+                            ),
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),

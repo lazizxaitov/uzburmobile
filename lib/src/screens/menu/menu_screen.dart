@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/layout.dart';
 import '../../utils/money.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/catalog_retry.dart';
 import '../../widgets/remote_image.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -19,6 +20,13 @@ class MenuScreen extends StatefulWidget {
 
 class _MenuScreenState extends State<MenuScreen> {
   String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +42,8 @@ class _MenuScreenState extends State<MenuScreen> {
     final categories = query.isEmpty
         ? allCategories
         : allCategories.where((category) {
-            final text = '${category.title} ${subtitle(category)}'.toLowerCase();
+            final text = '${category.title} ${subtitle(category)}'
+                .toLowerCase();
             return text.contains(query);
           }).toList();
     final horizontalPadding = AppLayout.horizontalPadding(context);
@@ -70,8 +79,8 @@ class _MenuScreenState extends State<MenuScreen> {
                         borderRadius: BorderRadius.circular(999),
                         onTap: () => _showCategoriesSheet(context, categories),
                         child: Container(
-                          width: 40,
-                          height: 40,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: AppColors.secondary.withValues(alpha: 0.30),
                             borderRadius: BorderRadius.circular(999),
@@ -79,8 +88,9 @@ class _MenuScreenState extends State<MenuScreen> {
                               color: AppColors.primary.withValues(alpha: 0.20),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.format_list_bulleted_rounded,
+                            semanticLabel: l10n.showCategories,
                             color: AppColors.primaryDark,
                           ),
                         ),
@@ -89,11 +99,22 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                   const SizedBox(height: 14),
                   TextField(
+                    controller: _search,
                     onTap: () => state.loadRemoteCatalog(forceRefresh: true),
                     onChanged: (value) => setState(() => _query = value),
                     decoration: InputDecoration(
                       hintText: l10n.searchDishPlaceholder,
                       prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: l10n.clearSearch,
+                              onPressed: () {
+                                _search.clear();
+                                setState(() => _query = '');
+                              },
+                              icon: const Icon(Icons.clear_rounded),
+                            ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -117,12 +138,25 @@ class _MenuScreenState extends State<MenuScreen> {
                     160,
                   ),
                   children: [
+                    if (state.initialCatalogFailed)
+                      const CatalogRetry()
+                    else if (query.isNotEmpty &&
+                        matches.isEmpty &&
+                        categories.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(l10n.nothingFound)),
+                      ),
                     if (query.isNotEmpty)
                       for (final product in matches)
                         ListTile(
                           title: Text(product.title),
                           subtitle: Text(
-                            Money.uzs(context, product.displayPriceUzs),
+                            Money.catalog(
+                              context,
+                              product.displayPriceUzs,
+                              from: product.hasOptions,
+                            ),
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(
@@ -178,6 +212,7 @@ class _MenuScreenState extends State<MenuScreen> {
   void _showCategoriesSheet(BuildContext context, List<Category> categories) {
     showModalBottomSheet<void>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

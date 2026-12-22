@@ -285,7 +285,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deleteAccountMessage =>
-      'После подтверждения приложение выйдет из текущего аккаунта.';
+      'Аккаунт, сохранённые адреса и бонусы будут удалены без возможности восстановления. Вы выйдете из аккаунта на всех устройствах.';
+
+  @override
+  String get accountHasOpenOrders => 'Дождитесь завершения активных заказов.';
+
+  @override
+  String get insufficientStock =>
+      'Товара недостаточно. Уменьшите количество в корзине.';
 
   @override
   String get cancel => 'Отмена';
@@ -659,4 +666,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get invalidSession => 'Сеанс оплаты недействителен';
+
+  @override
+  String get filtersAll => 'Все';
+
+  @override
+  String priceFrom(String price) {
+    return 'от $price';
+  }
+
+  @override
+  String get clearSearch => 'Очистить поиск';
+
+  @override
+  String get passwordShort => 'Минимум 4 символа в пароле';
+
+  @override
+  String get showPassword => 'Показать пароль';
+
+  @override
+  String get hidePassword => 'Скрыть пароль';
+
+  @override
+  String get increaseQty => 'Увеличить количество';
+
+  @override
+  String get decreaseQty => 'Уменьшить количество';
+
+  @override
+  String get saveFavorite => 'Добавить в избранное';
+
+  @override
+  String get removeFavorite => 'Удалить из избранного';
+
+  @override
+  String get openFilters => 'Фильтры';
+
+  @override
+  String get showCategories => 'Список категорий';
 }

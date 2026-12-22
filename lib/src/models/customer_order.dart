@@ -41,6 +41,7 @@ class BonusTransaction {
 class CustomerOrderItem {
   const CustomerOrderItem({
     required this.productId,
+    this.titleUz = '',
     required this.title,
     required this.priceUzs,
     required this.quantity,
@@ -49,6 +50,7 @@ class CustomerOrderItem {
   });
 
   final String productId;
+  final String titleUz;
   final String title;
   final int priceUzs;
   final int quantity;

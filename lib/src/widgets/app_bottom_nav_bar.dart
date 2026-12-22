@@ -199,9 +199,10 @@ class _CartFab extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            const Center(
+            Center(
               child: Icon(
                 Icons.shopping_bag_rounded,
+                semanticLabel: AppLocalizations.of(context)!.cart,
                 color: Colors.white,
                 size: 28,
               ),

@@ -74,6 +74,12 @@ class AddressesScreen extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final address = addresses[index];
+                final details = [
+                  if (address.entrance.trim().isNotEmpty)
+                    '${l10n.entrance}: ${address.entrance.trim()}',
+                  if (address.floor.trim().isNotEmpty)
+                    '${l10n.floor}: ${address.floor.trim()}',
+                ];
                 return InkWell(
                   borderRadius: BorderRadius.circular(24),
                   onTap: () async {
@@ -174,16 +180,18 @@ class AddressesScreen extends StatelessWidget {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 6),
-                        Text(
-                          '${l10n.entrance}: ${address.entrance} • ${l10n.floor}: ${address.floor}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: AppColors.textMain.withValues(
-                                  alpha: 0.6,
+                        if (details.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            details.join(' • '),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: AppColors.textMain.withValues(
+                                    alpha: 0.6,
+                                  ),
                                 ),
-                              ),
-                        ),
+                          ),
+                        ],
                         if (address.comment.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Text(
@@ -246,12 +254,12 @@ class AddressesScreen extends StatelessWidget {
     );
   }
 
-  void _showAddressSheet({
+  Future<void> _showAddressSheet({
     required BuildContext context,
     required AppState state,
     required AppLocalizations l10n,
     Address? address,
-  }) {
+  }) async {
     final titleController = TextEditingController(text: address?.title ?? '');
     final lineController = TextEditingController(
       text: address?.addressLine ?? '',
@@ -267,17 +275,22 @@ class AddressesScreen extends StatelessWidget {
     double? latitude = address?.latitude;
     double? longitude = address?.longitude;
 
-    showModalBottomSheet<void>(
+    var saving = false;
+    String? saveError;
+    ModalRoute<dynamic>? route;
+    await showModalBottomSheet<void>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       isScrollControlled: true,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) {
+        route = ModalRoute.of(sheetContext);
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 24,
                 20,
@@ -322,7 +335,7 @@ class AddressesScreen extends StatelessWidget {
                                       ),
                                     ),
                                   );
-                              if (result == null) return;
+                              if (result == null || !context.mounted) return;
                               lineController.text = result.addressLine;
                               setModalState(() {
                                 latitude = result.latitude;
@@ -377,6 +390,16 @@ class AddressesScreen extends StatelessWidget {
                         setModalState(() => makeDefault = value),
                     title: Text(l10n.makeDefault),
                   ),
+                  if (saveError != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        saveError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
@@ -389,33 +412,58 @@ class AddressesScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      onPressed: () async {
-                        final nextAddress = Address(
-                          id:
-                              address?.id ??
-                              DateTime.now().microsecondsSinceEpoch.toString(),
-                          title: titleController.text.trim().isEmpty
-                              ? l10n.addressTitle
-                              : titleController.text.trim(),
-                          addressLine: lineController.text.trim(),
-                          entrance: entranceController.text.trim(),
-                          floor: floorController.text.trim(),
-                          comment: commentController.text.trim(),
-                          isDefault: makeDefault,
-                          latitude: latitude,
-                          longitude: longitude,
-                        );
-                        final result = address == null
-                            ? await state.addAddress(nextAddress)
-                            : await state.updateAddress(nextAddress);
-                        if (!context.mounted) return;
-                        if (!result.ok) {
-                          _showError(context, result.error);
-                          return;
-                        }
-                        Navigator.of(sheetContext).pop();
-                      },
-                      child: Text(l10n.save),
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              if (lineController.text.trim().isEmpty) {
+                                setModalState(
+                                  () => saveError = l10n.addressRequired,
+                                );
+                                return;
+                              }
+                              FocusScope.of(context).unfocus();
+                              setModalState(() {
+                                saving = true;
+                                saveError = null;
+                              });
+                              final nextAddress = Address(
+                                id:
+                                    address?.id ??
+                                    DateTime.now().microsecondsSinceEpoch
+                                        .toString(),
+                                title: titleController.text.trim().isEmpty
+                                    ? l10n.addressTitle
+                                    : titleController.text.trim(),
+                                addressLine: lineController.text.trim(),
+                                entrance: entranceController.text.trim(),
+                                floor: floorController.text.trim(),
+                                comment: commentController.text.trim(),
+                                isDefault: makeDefault,
+                                latitude: latitude,
+                                longitude: longitude,
+                              );
+                              final result = address == null
+                                  ? await state.addAddress(nextAddress)
+                                  : await state.updateAddress(nextAddress);
+                              if (!context.mounted) return;
+                              if (!result.ok) {
+                                setModalState(() {
+                                  saving = false;
+                                  saveError =
+                                      result.error ?? l10n.addressSaveFailed;
+                                });
+                                return;
+                              }
+                              if (route?.isCurrent == true) {
+                                Navigator.of(sheetContext).pop();
+                              }
+                            },
+                      child: saving
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.save),
                     ),
                   ),
                 ],
@@ -425,6 +473,16 @@ class AddressesScreen extends StatelessWidget {
         );
       },
     );
+    await route?.completed;
+    for (final controller in [
+      titleController,
+      lineController,
+      entranceController,
+      floorController,
+      commentController,
+    ]) {
+      controller.dispose();
+    }
   }
 
   Future<void> _openInYandexMaps({

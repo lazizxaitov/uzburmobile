@@ -10,6 +10,7 @@ class Product {
     this.ingredients = const <String>[],
     this.badge,
     this.stock,
+    this.isPopular = false,
     this.searchText = '',
     this.portions = const <ProductPortion>[],
     this.modifierGroups = const <ModifierGroup>[],
@@ -25,6 +26,7 @@ class Product {
   final List<String> ingredients;
   final String? badge;
   final int? stock;
+  final bool isPopular;
   final String searchText;
 
   bool matches(String query) {
@@ -48,23 +50,41 @@ class Product {
   String get primaryImageUrl => imageUrls.isEmpty ? '' : imageUrls.first;
 
   /// Перед добавлением в корзину нужно открыть экран выбора.
-  bool get hasOptions => portions.length > 1 || modifierGroups.isNotEmpty;
+  bool get hasOptions =>
+      portions.length > 1 ||
+      (portions.isNotEmpty && portions.first.priceUzs != priceUzs) ||
+      modifierGroups.isNotEmpty;
 
-  /// Цена для списков: базовая (или минимальный размер) + самый дорогой вариант
-  /// в каждой обязательной группе. Нужна, когда цену товара задаёт модификатор
-  /// (базовая цена в iiko — 0).
+  // Find the cheapest valid combination for each portion. Free units are
+  // applied to the cheapest selected options, just like in public-orders.
   int get displayPriceUzs {
-    var price = minPriceUzs;
-    for (final group in modifierGroups) {
-      if (group.isHidden || !group.isRequired || group.options.isEmpty) {
-        continue;
+    int? best;
+    for (final portion in <ProductPortion?>[
+      if (portions.isEmpty) null,
+      ...portions,
+    ]) {
+      var price = portion?.priceUzs ?? priceUzs;
+      for (final group in modifierGroups) {
+        if (!group.isRequired || group.isHidden) continue;
+        final choices = [...group.options]
+          ..sort(
+            (a, b) =>
+                a.priceFor(portion?.id).compareTo(b.priceFor(portion?.id)),
+          );
+        var needed = group.minQty;
+        var free = group.freeQty;
+        for (final choice in choices) {
+          final qty = choice.maxQty.clamp(0, needed);
+          final discount = free.clamp(0, qty);
+          price += (qty - discount) * choice.priceFor(portion?.id);
+          free -= discount;
+          needed -= qty;
+          if (needed == 0) break;
+        }
       }
-      final maxOption = group.options
-          .map((option) => option.priceUzs)
-          .reduce((a, b) => a > b ? a : b);
-      price += maxOption * group.minQty;
+      if (best == null || price < best) best = price;
     }
-    return price;
+    return best ?? priceUzs;
   }
 
   /// Минимальная цена товара (для подписи «от …»).

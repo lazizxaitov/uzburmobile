@@ -17,6 +17,7 @@ class ProfileScreen extends StatelessWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.deleteAccountTitle),
         content: Text(l10n.deleteAccountMessage),
@@ -153,7 +154,7 @@ class ProfileScreen extends StatelessWidget {
               height: 54,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryDark,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),

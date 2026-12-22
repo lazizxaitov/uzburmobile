@@ -13,6 +13,7 @@ import '../../utils/layout.dart';
 import '../../utils/money.dart';
 import '../../utils/safe_area.dart';
 import '../../widgets/app_backdrop.dart';
+import '../../widgets/cart_quantity_control.dart';
 import '../../widgets/remote_image.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../routing/app_router.dart';
@@ -63,6 +64,7 @@ class _CartScreenState extends State<CartScreen> {
       appBar: AppBar(
         title: Text(l10n.cart),
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.chevron_left_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
@@ -160,7 +162,8 @@ class _CartScreenState extends State<CartScreen> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _CartRow(
                         line: line,
-                        onAdd: () => state.addCartLine(line.key),
+                        onAdd: () =>
+                            showCartError(context, state.addCartLine(line.key)),
                         onRemove: () => state.removeCartLine(line.key),
                       ),
                     );
@@ -304,6 +307,7 @@ class _CartScreenState extends State<CartScreen> {
     final l10n = AppLocalizations.of(context)!;
     return showModalBottomSheet<String>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -411,91 +415,144 @@ class _CartScreenState extends State<CartScreen> {
     AppState state,
     AppLocalizations l10n,
   ) {
+    var saving = false;
+    String? error;
     showModalBottomSheet<void>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.chooseAddress,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 14),
-                ...state.addresses.map(
-                  (address) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () {
-                        state.setDefaultAddress(address.id);
-                        Navigator.of(sheetContext).pop();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: address.isDefault
-                              ? AppColors.secondary
-                              : AppColors.bgMain,
-                          borderRadius: BorderRadius.circular(18),
+      builder: (_) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> choose(String id) async {
+            if (saving) return;
+            setSheetState(() {
+              saving = true;
+              error = null;
+            });
+            final result = await state.setDefaultAddress(id);
+            if (!sheetContext.mounted) return;
+            if (result.ok) {
+              Navigator.of(sheetContext).pop();
+              return;
+            }
+            setSheetState(() {
+              saving = false;
+              error = result.error ?? l10n.addressUpdateFailed;
+            });
+          }
+
+          return PopScope(
+            canPop: !saving,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.chooseAddress,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (saving) const LinearProgressIndicator(),
+                    if (error != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error!,
+                          style: TextStyle(
+                            color: Theme.of(sheetContext).colorScheme.error,
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    address.title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: state.addresses
+                              .map(
+                                (address) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(18),
+                                    onTap: saving
+                                        ? null
+                                        : () => choose(address.id),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: address.isDefault
+                                            ? AppColors.secondary
+                                            : AppColors.bgMain,
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  address.title,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .titleMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(address.addressLine),
+                                              ],
+                                            ),
+                                          ),
+                                          if (address.isDefault)
+                                            const Icon(
+                                              Icons.check_rounded,
+                                              color: AppColors.primaryDark,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(address.addressLine),
-                                ],
-                              ),
-                            ),
-                            if (address.isDefault)
-                              const Icon(
-                                Icons.check_rounded,
-                                color: AppColors.primaryDark,
-                              ),
-                          ],
+                                ),
+                              )
+                              .toList(),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: saving
+                            ? null
+                            : () {
+                                Navigator.of(sheetContext).pop();
+                                Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.addresses);
+                              },
+                        child: Text(l10n.manageAddresses),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      Navigator.of(context).pushNamed(AppRoutes.addresses);
-                    },
-                    child: Text(l10n.manageAddresses),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -507,6 +564,7 @@ class _CartScreenState extends State<CartScreen> {
 
     return showModalBottomSheet<_CardPaymentInput>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       isScrollControlled: true,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
@@ -628,18 +686,22 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<String?> _showOtpSheet(String otpSentPhone) async {
     final l10n = AppLocalizations.of(context)!;
+    FocusScope.of(context).unfocus();
+    ModalRoute<dynamic>? route;
     final otpController = TextEditingController();
     final otpFocusNode = FocusNode();
     String? errorText;
 
     final result = await showModalBottomSheet<String>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       isScrollControlled: true,
       backgroundColor: AppColors.bgWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) {
+        route = ModalRoute.of(sheetContext);
         return StatefulBuilder(
           builder: (context, setModalState) {
             return SafeArea(
@@ -715,6 +777,9 @@ class _CartScreenState extends State<CartScreen> {
         );
       },
     );
+    // A pop returns before the reverse transition has removed the field.
+    otpFocusNode.unfocus();
+    await route?.completed;
     otpFocusNode.dispose();
     otpController.dispose();
     return result;
@@ -1289,13 +1354,20 @@ class _QtyButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
-        width: 32,
-        height: 32,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
           color: AppColors.secondary.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Icon(icon, size: 18, color: AppColors.primaryDark),
+        child: Icon(
+          icon,
+          semanticLabel: icon == Icons.add_rounded
+              ? AppLocalizations.of(context)!.increaseQty
+              : AppLocalizations.of(context)!.decreaseQty,
+          size: 18,
+          color: AppColors.primaryDark,
+        ),
       ),
     );
   }

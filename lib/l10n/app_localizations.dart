@@ -641,8 +641,20 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountMessage.
   ///
   /// In ru, this message translates to:
-  /// **'После подтверждения приложение выйдет из текущего аккаунта.'**
+  /// **'Аккаунт, сохранённые адреса и бонусы будут удалены без возможности восстановления. Вы выйдете из аккаунта на всех устройствах.'**
   String get deleteAccountMessage;
+
+  /// No description provided for @accountHasOpenOrders.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дождитесь завершения активных заказов.'**
+  String get accountHasOpenOrders;
+
+  /// No description provided for @insufficientStock.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товара недостаточно. Уменьшите количество в корзине.'**
+  String get insufficientStock;
 
   /// No description provided for @cancel.
   ///
@@ -1321,6 +1333,78 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сеанс оплаты недействителен'**
   String get invalidSession;
+
+  /// No description provided for @filtersAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get filtersAll;
+
+  /// No description provided for @priceFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'от {price}'**
+  String priceFrom(String price);
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить поиск'**
+  String get clearSearch;
+
+  /// No description provided for @passwordShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Минимум 4 символа в пароле'**
+  String get passwordShort;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать пароль'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть пароль'**
+  String get hidePassword;
+
+  /// No description provided for @increaseQty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Увеличить количество'**
+  String get increaseQty;
+
+  /// No description provided for @decreaseQty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уменьшить количество'**
+  String get decreaseQty;
+
+  /// No description provided for @saveFavorite.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в избранное'**
+  String get saveFavorite;
+
+  /// No description provided for @removeFavorite.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить из избранного'**
+  String get removeFavorite;
+
+  /// No description provided for @openFilters.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фильтры'**
+  String get openFilters;
+
+  /// No description provided for @showCategories.
+  ///
+  /// In ru, this message translates to:
+  /// **'Список категорий'**
+  String get showCategories;
 }
 
 class _AppLocalizationsDelegate

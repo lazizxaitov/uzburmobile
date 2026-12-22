@@ -309,7 +309,17 @@ void main() {
               ],
             });
           }
-          if (r.url.path.endsWith('/catalog')) return ok(catalog);
+          if (r.url.path.endsWith('/catalog')) {
+            if (keys.isEmpty) return ok(catalog);
+            // The server already sold the last two units before the response was lost.
+            return ok({
+              ...catalog,
+              'products': [
+                {...(catalog['products'] as List).first as Map, 'stock': 0},
+                (catalog['products'] as List).last,
+              ],
+            });
+          }
           keys.add(r.headers['Idempotency-Key']);
           expect(jsonDecode(r.body)['items'].single['quantity'], 2);
           if (keys.length == 1) throw http.ClientException('offline');

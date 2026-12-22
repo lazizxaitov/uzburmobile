@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/layout.dart';
 import '../../utils/money.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/catalog_retry.dart';
 import '../../widgets/cart_quantity_control.dart';
 import '../../widgets/remote_image.dart';
 import '../../../l10n/app_localizations.dart';
@@ -22,6 +23,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   String? _selectedCategoryId;
 
   @override
@@ -33,6 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final filteredProducts = normalizedQuery.isEmpty
         ? state.products
         : state.products.where((p) => p.matches(normalizedQuery)).toList();
+    final popular = normalizedQuery.isEmpty
+        ? filteredProducts.where((p) => p.isPopular).toList()
+        : const <Product>[];
     final filteredCategories = normalizedQuery.isEmpty
         ? state.categories
         : state.categories
@@ -70,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
               l10n: l10n,
               title: state.cafeName,
               horizontalPadding: horizontalPadding,
+              search: _search,
               onSearchChanged: (value) => setState(() => _query = value),
             ),
             Expanded(
@@ -82,29 +95,50 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   padding: const EdgeInsets.only(bottom: 140),
                   children: [
-                    const SizedBox(height: 8),
-                    _Banner(state: state, horizontalPadding: horizontalPadding),
-                    const SizedBox(height: 18),
-                    _CategoriesRow(
-                      categories: filteredCategories,
-                      horizontalPadding: horizontalPadding,
-                      selectedCategoryId: selectedCategory?.id,
-                      onSelected: (category) =>
-                          setState(() => _selectedCategoryId = category.id),
-                    ),
-                    if (selectedCategory != null) ...[
-                      const SizedBox(height: 18),
-                      _CategoryProductsSection(
-                        category: selectedCategory,
-                        products: selectedCategoryProducts,
+                    if (state.initialCatalogFailed)
+                      const CatalogRetry()
+                    else if (normalizedQuery.isNotEmpty &&
+                        filteredProducts.isEmpty &&
+                        filteredCategories.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(l10n.nothingFound)),
+                      )
+                    else ...[
+                      const SizedBox(height: 8),
+                      _Banner(
+                        state: state,
                         horizontalPadding: horizontalPadding,
                       ),
+                      const SizedBox(height: 18),
+                      _CategoriesRow(
+                        categories: filteredCategories,
+                        horizontalPadding: horizontalPadding,
+                        selectedCategoryId: selectedCategory?.id,
+                        onSelected: (category) =>
+                            setState(() => _selectedCategoryId = category.id),
+                      ),
+                      if (selectedCategory != null) ...[
+                        const SizedBox(height: 18),
+                        _CategoryProductsSection(
+                          category: selectedCategory,
+                          products: selectedCategoryProducts,
+                          horizontalPadding: horizontalPadding,
+                        ),
+                      ],
+                      if (filteredProducts.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _PopularGrid(
+                          title: popular.isEmpty
+                              ? l10n.filtersAll
+                              : l10n.popular,
+                          products: popular.isEmpty
+                              ? filteredProducts
+                              : popular,
+                          horizontalPadding: horizontalPadding,
+                        ),
+                      ],
                     ],
-                    const SizedBox(height: 10),
-                    _PopularGrid(
-                      products: filteredProducts,
-                      horizontalPadding: horizontalPadding,
-                    ),
                   ],
                 ),
               ),
@@ -121,12 +155,14 @@ class _Header extends StatelessWidget {
     required this.l10n,
     required this.title,
     required this.horizontalPadding,
+    required this.search,
     required this.onSearchChanged,
   });
 
   final AppLocalizations l10n;
   final String title;
   final double horizontalPadding;
+  final TextEditingController search;
   final ValueChanged<String> onSearchChanged;
 
   @override
@@ -215,11 +251,22 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           TextField(
+            controller: search,
             onTap: () => state.loadRemoteCatalog(forceRefresh: true),
             onChanged: onSearchChanged,
             decoration: InputDecoration(
               hintText: l10n.searchMenuPlaceholder,
               prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.clearSearch,
+                      onPressed: () {
+                        search.clear();
+                        onSearchChanged('');
+                      },
+                      icon: const Icon(Icons.clear_rounded),
+                    ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -555,7 +602,10 @@ class _CategoryProductsSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 214,
+            height:
+                214 +
+                (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 30) *
+                    5,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: products.length,
@@ -630,29 +680,7 @@ class _HorizontalProductTile extends StatelessWidget {
               style: Theme.of(context).textTheme.labelLarge,
             ),
             const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    Money.uzs(context, price),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                CartQuantityControl(
-                  product: product,
-                  state: state,
-                  compact: true,
-                ),
-              ],
-            ),
+            _TilePrice(product: product, price: price, state: state),
           ],
         ),
       ),
@@ -661,26 +689,30 @@ class _HorizontalProductTile extends StatelessWidget {
 }
 
 class _PopularGrid extends StatelessWidget {
-  const _PopularGrid({required this.products, required this.horizontalPadding});
+  const _PopularGrid({
+    required this.products,
+    required this.horizontalPadding,
+    required this.title,
+  });
+  final String title;
 
   final List<Product> products;
   final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final products = this.products.take(4).toList();
     final spacing = AppLayout.gridSpacing(context);
-    final width = MediaQuery.sizeOf(context).width - (horizontalPadding * 2);
-    final itemWidth = (width - spacing) / 2;
-    final aspectRatio = itemWidth / (AppLayout.isCompact(context) ? 220 : 232);
+    final tileHeight =
+        (AppLayout.isCompact(context) ? 220 : 232) +
+        (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 30) * 5;
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.popular,
+            title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w600,
@@ -695,7 +727,7 @@ class _PopularGrid extends StatelessWidget {
               crossAxisCount: 2,
               crossAxisSpacing: spacing,
               mainAxisSpacing: spacing,
-              childAspectRatio: aspectRatio,
+              mainAxisExtent: tileHeight.toDouble(),
             ),
             itemBuilder: (context, index) {
               final p = products[index];
@@ -794,29 +826,7 @@ class _ProductTile extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      Money.uzs(context, price),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  CartQuantityControl(
-                    product: product,
-                    state: state,
-                    compact: true,
-                  ),
-                ],
-              ),
+              _TilePrice(product: product, price: price, state: state),
             ],
           ),
         ),
@@ -948,10 +958,10 @@ class _LoginPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
-        height: 40,
+        height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: AppColors.primary,
+          color: AppColors.primaryDark,
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
@@ -979,4 +989,34 @@ class _LoginPill extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TilePrice extends StatelessWidget {
+  const _TilePrice({
+    required this.product,
+    required this.price,
+    required this.state,
+  });
+  final Product product;
+  final int price;
+  final AppState state;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      children: [
+        Text(
+          Money.catalog(context, price, from: product.hasOptions),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: AppColors.accent,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        CartQuantityControl(product: product, state: state, compact: true),
+      ],
+    ),
+  );
 }

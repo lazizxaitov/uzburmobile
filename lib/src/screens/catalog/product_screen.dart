@@ -44,14 +44,17 @@ class _ProductScreenState extends State<ProductScreen> {
     }
     for (final group in p.modifierGroups) {
       if (group.isHidden) continue;
-      // Обязательный выбор одного варианта без значения по умолчанию —
-      // сразу выбираем самый дорогой (та же цена, что в списке товаров).
+      // Prefer an explicit catalog default. Otherwise start with the least
+      // expensive eligible choice for the selected size.
       final hasDefault = group.options.any((option) => option.defaultQty > 0);
-      if (group.isRequired && group.isSingleChoice && !hasDefault) {
-        final top = group.options.reduce(
-          (a, b) => b.priceUzs > a.priceUzs ? b : a,
+      if (group.isRequired &&
+          group.isSingleChoice &&
+          !hasDefault &&
+          group.options.isNotEmpty) {
+        final first = group.options.reduce(
+          (a, b) => b.priceFor(_portionId) < a.priceFor(_portionId) ? b : a,
         );
-        _modifiers[top.id] = 1;
+        _modifiers[first.id] = 1;
         continue;
       }
       var left = group.maxQty;
@@ -108,13 +111,13 @@ class _ProductScreenState extends State<ProductScreen> {
         return;
       }
     }
-    state.addToCart(p, selection: _selection);
+    final error = state.addToCart(p, selection: _selection);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           duration: const Duration(seconds: 2),
-          content: Text(l10n.addedToCart),
+          content: Text(error ?? l10n.addedToCart),
         ),
       );
   }
@@ -404,6 +407,9 @@ class _ProductScreenState extends State<ProductScreen> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 right: AppCircleNavButton(
+                  label: state.isFavorite(p.id)
+                      ? l10n.removeFavorite
+                      : l10n.saveFavorite,
                   icon: state.isFavorite(p.id)
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
@@ -869,8 +875,8 @@ class _StepButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
-        width: 30,
-        height: 30,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
           color: AppColors.secondary.withValues(
             alpha: onTap == null ? 0.25 : 0.6,
@@ -879,6 +885,9 @@ class _StepButton extends StatelessWidget {
         ),
         child: Icon(
           icon,
+          semanticLabel: icon == Icons.add_rounded
+              ? AppLocalizations.of(context)!.increaseQty
+              : AppLocalizations.of(context)!.decreaseQty,
           size: 16,
           color: AppColors.primaryDark.withValues(
             alpha: onTap == null ? 0.4 : 1,

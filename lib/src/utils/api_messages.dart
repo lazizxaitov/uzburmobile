@@ -34,6 +34,10 @@ extension ApiMessages on AppLocalizations {
       case 'Повторите регистрацию':
       case 'Укажите код и идентификатор запроса':
         return registerAgain;
+      case 'Есть активные заказы':
+        return accountHasOpenOrders;
+      case 'Недостаточно товара на складе':
+        return insufficientStock;
       case 'Unauthorized':
         return signInFirst;
       case 'API key is not configured':

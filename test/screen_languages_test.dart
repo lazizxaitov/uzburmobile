@@ -240,7 +240,7 @@ Future<void> checkScreens(
       uz ? 'Choy' : 'Чай',
     ]);
     await tap(find.byIcon(Icons.tune_rounded));
-    await inspect('CategoryFilters', [l.filtersCombo, l.filtersNew]);
+    await inspect('CategoryFilters', [l.filtersAll, l.filtersPopular]);
     await page(ProductScreen(product: s.products.single), [
       l.toCart,
       uz ? 'Choy' : 'Чай',
@@ -261,10 +261,23 @@ Future<void> checkScreens(
       uz ? 'Akkauntingiz bormi?' : 'Уже есть аккаунт?',
     ]);
     await tap(find.byType(ElevatedButton).first);
+    await inspect('RegistrationValidation', [
+      l.nameRequired,
+      l.fullPhoneRequired,
+      l.passwordShort,
+    ]);
+    await t.enterText(find.byType(TextField).at(0), 'QA');
+    await t.enterText(find.byType(TextField).at(1), '+998000000001');
+    await t.enterText(find.byType(TextField).at(2), 'demo');
+    await tap(find.byType(ElevatedButton).first);
     await inspect('RegistrationOtp', [
       l.smsConfirmation,
       uz ? 'Tasdiqlash' : 'Подтвердить',
     ]);
+    await tap(find.text(l.cancel));
+    await t.pumpAndSettle();
+    expect(find.text(l.smsConfirmation), findsNothing);
+    expect(t.testTextInput.isVisible, isFalse);
     await page(const CartScreen(), [l.cartEmpty], name: 'EmptyCart');
     await page(const OrdersScreen(), [l.noOrdersYet], name: 'EmptyOrders');
     await page(const BonusesScreen(), [l.noBonusHistory], name: 'EmptyBonuses');
@@ -292,6 +305,8 @@ Future<void> checkScreens(
     ]);
     await tap(find.text(l.addAddress));
     await inspect('AddressSheet', [l.addressTitle, l.findAddressOnMap, l.save]);
+    await tap(find.text(l.save));
+    await inspect('AddressRequired', [l.addressRequired]);
     await page(const AddressMapPickerScreen(), [
       l.findAddressOnMap,
       l.searchAddressPlaceholder,
@@ -341,6 +356,84 @@ void main() {
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
       await checkScreens(t, lang);
+    });
+    testWidgets('$lang cart address waits for confirmation and retries', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(1206, 2622);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      SharedPreferences.setMockInitialValues({'app.locale': lang});
+      var attempts = 0, orders = 0;
+      Map<String, Object?> withAddresses(bool changed) => {
+        ...account,
+        'addresses': [
+          {
+            'id': '1',
+            'title': 'A',
+            'addressLine': 'Old',
+            'isDefault': !changed,
+          },
+          {'id': '2', 'title': 'B', 'addressLine': 'New', 'isDefault': changed},
+          for (var i = 3; i < 11; i++)
+            {
+              'id': '$i',
+              'title': '$i',
+              'addressLine': '$i',
+              'isDefault': false,
+            },
+        ],
+      };
+      await http.runWithClient(
+        () async {
+          final s = AppState();
+          await s.initialize();
+          final l = lookupAppLocalizations(s.locale);
+          expect(
+            (await s.loginCustomer(
+              phone: '+998000000000',
+              password: 'test-only',
+            )).ok,
+            isTrue,
+          );
+          s.addToCart(s.products.single);
+          await t.pumpWidget(localized(s, const CartScreen()));
+          await t.pumpAndSettle();
+          await t.tap(find.text(l.changeAddress));
+          await t.pumpAndSettle();
+          await t.tap(find.text('New'));
+          await t.tap(find.text('New'));
+          await t.pumpAndSettle();
+          expect(attempts, 1);
+          expect(s.defaultAddress?.id, '1');
+          expect(find.text(l.chooseAddress), findsOneWidget);
+          expect(find.text(l.connectionFailed), findsOneWidget);
+          await t.tap(find.text('New'));
+          await t.pumpAndSettle();
+          expect(attempts, 2);
+          expect(find.text(l.chooseAddress), findsNothing);
+          expect(s.defaultAddress?.id, '2');
+          expect(find.text('New'), findsOneWidget);
+          expect(orders, 0);
+        },
+        () => MockClient((r) async {
+          if (r.url.path == '/api/public/orders') orders++;
+          if (r.url.path == '/api/public/auth/login') {
+            return reply({
+              'token': 'test-only',
+              'account': withAddresses(false),
+            });
+          }
+          if (r.url.path == '/api/public/account/addresses/2' &&
+              r.method == 'PUT') {
+            attempts++;
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+            if (attempts == 1) throw http.ClientException('offline');
+            return reply({'account': withAddresses(true)});
+          }
+          return fixture(r);
+        }),
+      );
     });
     testWidgets('$lang order status labels use app language', (t) async {
       final s = AppState();

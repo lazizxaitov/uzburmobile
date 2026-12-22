@@ -21,6 +21,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _submitting = false;
+  bool _validate = false;
+  String? _serverError;
 
   @override
   void initState() {
@@ -40,6 +42,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _submit(AppState state) async {
     if (_submitting) return;
+    setState(() {
+      _validate = true;
+      _serverError = null;
+    });
+    if (_nameController.text.trim().isEmpty ||
+        !AppState.validPhone(_phoneController.text) ||
+        _passwordController.text.trim().length < 4) {
+      return;
+    }
     setState(() => _submitting = true);
     final result = await state.registerCustomer(
       name: _nameController.text,
@@ -51,7 +62,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         result.requiresOtp &&
         (result.requestToken?.isNotEmpty ?? false)) {
       final otp = await _showOtpDialog(result.phone ?? _phoneController.text);
-      if (!mounted || otp == null) {
+      if (!mounted) return;
+      if (otp == null) {
         setState(() => _submitting = false);
         return;
       }
@@ -65,13 +77,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       setState(() => _submitting = false);
       if (!confirmed.ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
+        setState(
+          () => _serverError =
               confirmed.error ??
-                  AppLocalizations.of(context)!.registrationConfirmFailed,
-            ),
-          ),
+              AppLocalizations.of(context)!.registrationConfirmFailed,
         );
         return;
       }
@@ -82,12 +91,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     setState(() => _submitting = false);
     if (!result.ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
+      setState(
+        () => _serverError =
             result.error ?? AppLocalizations.of(context)!.registrationFailed,
-          ),
-        ),
       );
       return;
     }
@@ -112,7 +118,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 TextField(
                   controller: _nameController,
+                  enabled: !_submitting,
+                  onChanged: (_) {
+                    if (_validate) setState(() => _serverError = null);
+                  },
                   decoration: InputDecoration(
+                    errorText: !_validate
+                        ? null
+                        : _nameController.text.trim().isEmpty
+                        ? l10n.nameRequired
+                        : null,
                     hintText: l10n.name,
                     prefixIcon: const Icon(Icons.badge_outlined),
                   ),
@@ -120,9 +135,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _phoneController,
+                  enabled: !_submitting,
+                  onChanged: (_) {
+                    if (_validate) setState(() => _serverError = null);
+                  },
                   keyboardType: TextInputType.phone,
                   inputFormatters: [UzbekPhoneInputFormatter()],
                   decoration: InputDecoration(
+                    errorText: !_validate
+                        ? null
+                        : !AppState.validPhone(_phoneController.text)
+                        ? l10n.fullPhoneRequired
+                        : null,
                     hintText: l10n.phone,
                     prefixIcon: const Icon(Icons.phone_outlined),
                   ),
@@ -130,11 +154,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _passwordController,
+                  enabled: !_submitting,
+                  onChanged: (_) {
+                    if (_validate) setState(() => _serverError = null);
+                  },
                   obscureText: _obscure,
                   decoration: InputDecoration(
+                    errorText: !_validate
+                        ? null
+                        : _passwordController.text.trim().length < 4
+                        ? l10n.passwordShort
+                        : null,
                     hintText: l10n.password,
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
+                      tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
                       onPressed: () => setState(() => _obscure = !_obscure),
                       icon: Icon(
                         _obscure
@@ -144,13 +178,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                 ),
+                if (_serverError != null)
+                  Text(
+                    _serverError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.primaryDark,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -190,13 +231,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<String?> _showOtpDialog(String phone) async {
+    FocusScope.of(context).unfocus();
+    ModalRoute<dynamic>? route;
     final controller = TextEditingController();
     final focusNode = FocusNode();
     final l10n = AppLocalizations.of(context)!;
     String? errorText;
     final result = await showDialog<String>(
       context: context,
+      barrierLabel: AppLocalizations.of(context)!.cancel,
       builder: (dialogContext) {
+        route = ModalRoute.of(dialogContext);
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
@@ -248,6 +293,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       },
     );
+    // A pop returns before the reverse transition has removed the field.
+    focusNode.unfocus();
+    await route?.completed;
     focusNode.dispose();
     controller.dispose();
     return result;

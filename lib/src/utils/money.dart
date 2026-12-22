@@ -4,6 +4,15 @@ import '../../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 
 final class Money {
+  static String catalog(
+    BuildContext context,
+    int amount, {
+    required bool from,
+  }) {
+    final value = uzs(context, amount);
+    return from ? AppLocalizations.of(context)!.priceFrom(value) : value;
+  }
+
   static String uzs(BuildContext context, int amount) {
     final s = amount.toString();
     final buf = StringBuffer();

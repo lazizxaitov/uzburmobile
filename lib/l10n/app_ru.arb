@@ -100,7 +100,9 @@
   "logout": "Выйти",
   "deleteAccount": "Удалить аккаунт",
   "deleteAccountTitle": "Удалить аккаунт?",
-  "deleteAccountMessage": "После подтверждения приложение выйдет из текущего аккаунта.",
+  "deleteAccountMessage": "Аккаунт, сохранённые адреса и бонусы будут удалены без возможности восстановления. Вы выйдете из аккаунта на всех устройствах.",
+  "accountHasOpenOrders": "Дождитесь завершения активных заказов.",
+  "insufficientStock": "Товара недостаточно. Уменьшите количество в корзине.",
   "cancel": "Отмена",
   "status": "Статус",
   "orderStatusNew": "Новый",
@@ -300,5 +302,24 @@
       }
     }
   },
-  "invalidSession": "Сеанс оплаты недействителен"
+  "invalidSession": "Сеанс оплаты недействителен",
+  "filtersAll": "Все",
+  "priceFrom": "от {price}",
+  "clearSearch": "Очистить поиск",
+  "passwordShort": "Минимум 4 символа в пароле",
+  "showPassword": "Показать пароль",
+  "hidePassword": "Скрыть пароль",
+  "increaseQty": "Увеличить количество",
+  "decreaseQty": "Уменьшить количество",
+  "saveFavorite": "Добавить в избранное",
+  "removeFavorite": "Удалить из избранного",
+  "openFilters": "Фильтры",
+  "showCategories": "Список категорий",
+  "@priceFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }
